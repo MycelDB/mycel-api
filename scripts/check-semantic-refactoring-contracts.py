@@ -178,6 +178,76 @@ def validate_descriptor_shape() -> None:
         raise AssertionError("target forbidden symbol prefixes changed")
 
 
+def proto_text(relative: str) -> str:
+    return (ROOT / "api" / "proto" / relative).read_text(encoding="utf-8")
+
+
+def require_proto_fields(relative: str, message: str, fields: dict[str, str]) -> None:
+    text = proto_text(relative)
+    match = re.search(rf"message\s+{re.escape(message)}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{relative}: missing message {message}")
+    body = match.group("body")
+    for name, type_name in fields.items():
+        pattern = rf"\b{re.escape(type_name)}\s+{re.escape(name)}\s*=\s*\d+\s*;"
+        if re.search(pattern, body) is None:
+            raise AssertionError(f"{relative}: {message}.{name} must have type {type_name}")
+
+
+def validate_phase2_proto_shapes() -> None:
+    require_proto_fields(
+        "mycel/common/v1/revision.proto",
+        "DomainRevision",
+        {"consistency_domain_id": "string", "revision": "uint64"},
+    )
+    revision_text = proto_text("mycel/common/v1/revision.proto")
+    read_context = re.search(r"message\s+ReadContext\s*\{(?P<body>.*?)\n\}", revision_text, re.DOTALL)
+    if read_context is None or "oneof selector" not in read_context.group("body"):
+        raise AssertionError("ReadContext must use the exclusive selector oneof")
+    for selector in ("latest", "exact_revision", "minimum_revision", "read_only_transaction_id"):
+        if re.search(rf"\b{selector}\s*=\s*\d+\s*;", read_context.group("body")) is None:
+            raise AssertionError(f"ReadContext is missing {selector}")
+
+    require_proto_fields(
+        "mycel/common/v1/compatibility.proto",
+        "ServerCompatibility",
+        {
+            "daemon_build_version": "string",
+            "api_contract_id": "string",
+            "gql_retrieval_extension_version": "string",
+            "planner_resource_policy_version": "string",
+        },
+    )
+    compatibility_text = proto_text("mycel/common/v1/compatibility.proto")
+    if "map<string, string> feature_contract_versions" not in compatibility_text:
+        raise AssertionError("ServerCompatibility.feature_contract_versions must be a string map")
+    if "repeated string enabled_services" not in compatibility_text:
+        raise AssertionError("ServerCompatibility.enabled_services must be repeated string")
+
+    auth_text = proto_text("mycel/common/v1/auth.proto")
+    if "rpc GetServerCompatibility(" not in auth_text:
+        raise AssertionError("AuthService must own GetServerCompatibility")
+
+    operation_text = proto_text("mycel/common/v1/operation.proto")
+    for field in load("client-operability-contract.json")["long_running_operation"]["required_fields"]:
+        if re.search(rf"\b{re.escape(field)}\s*=\s*\d+\s*;", operation_text) is None:
+            raise AssertionError(f"LongRunningOperation is missing {field}")
+
+    error_text = proto_text("mycel/common/v1/error.proto")
+    for disposition in load("error-reason-registry.json")["retry_dispositions"]:
+        symbol = f"RETRY_DISPOSITION_{disposition}"
+        if symbol not in error_text:
+            raise AssertionError(f"RetryDisposition is missing {symbol}")
+
+    derived_text = proto_text("mycel/common/v1/derived.proto")
+    for message in ("DataRef", "SourceSnapshot", "DerivationProvenance", "DependencyEdge", "SourcePrecondition"):
+        if re.search(rf"message\s+{message}\s*\{{", derived_text) is None:
+            raise AssertionError(f"derived.proto is missing {message}")
+    for state in ("MISSING", "CURRENT", "STALE", "INVALID"):
+        if f"FRESHNESS_{state}" not in derived_text:
+            raise AssertionError(f"Freshness is missing {state}")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -321,6 +391,7 @@ def main() -> None:
     validate_services()
     validate_capabilities()
     validate_descriptor_shape()
+    validate_phase2_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()

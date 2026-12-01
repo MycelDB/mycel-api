@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "mycel/common/v1/revision.proto";
+
+// RetryDisposition tells clients whether and how an expected failure may be
+// retried. It never authorizes automatic mutation replay by itself.
+enum RetryDisposition {
+  RETRY_DISPOSITION_UNSPECIFIED = 0;
+  RETRY_DISPOSITION_SAME_IDENTITY = 1;
+  RETRY_DISPOSITION_NEW_IDENTITY = 2;
+  RETRY_DISPOSITION_AFTER_STATE_CHANGE = 3;
+  RETRY_DISPOSITION_OPERATOR_ACTION = 4;
+  RETRY_DISPOSITION_NO_RETRY = 5;
+}
+
+// MycelErrorDetail is the typed companion to google.rpc.ErrorInfo domain
+// "myceldb.io". Metadata must not contain credentials, tokens, provider bodies,
+// query text, source text, prompts, or raw vectors.
+message MycelErrorDetail {
+  string reason = 1;
+  RetryDisposition retry_disposition = 2;
+  map<string, string> metadata = 3;
+  DomainRevision revision = 4;
+  string resource_type = 5;
+  string resource_id = 6;
+}
