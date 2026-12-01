@@ -6,10 +6,16 @@ They are executable planning goldens, not generated descriptors and not active
 RPCs.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
-  required operation names and common contracts. An operation may extend an
-  existing service RPC or become a new RPC during the owning API phase; the API
-  phase must record the final operation-to-RPC mapping without changing the
-  accepted service ownership silently.
+  required operation names and common contracts.
+- `operation-rpc-map.json` fixes the exact proto file, RPC/request/response name,
+  streaming shape, pagination, idempotency and capability for every operation.
+  It also assigns authenticated compatibility discovery to
+  `mycel.common.v1.AuthService.GetServerCompatibility`. The file is generated
+  deterministically by `scripts/generate-semantic-operation-map.py`.
+- `descriptor-shape-contract.json` freezes v1 package placement, authoritative-ID
+  rules, composite `DomainRevision`, read selectors, per-path revision evidence,
+  exclusive text/typed-vector inputs, pagination bindings and forbidden target
+  symbol prefixes.
 - `capability-registry.json` fixes target capability families, scopes and
   implications. Target capabilities never use `semantic.*`.
 - `error-reason-registry.json` fixes the `myceldb.io` error domain, stable reason,
@@ -17,7 +23,8 @@ RPCs.
 - `client-operability-contract.json` fixes compatibility discovery, common
   operation/watch semantics, resource introspection and sensitive-input policy.
 
-Run `make test` to validate these files along with Buf lint and formatting.
+Run `make test` to validate these files along with Buf lint and formatting. Run
+`make generate-semantic-operation-map` after an intentional mapping change.
 Changes to service ownership, a stable capability/error name, retry semantics or
 security/redaction behavior require review against the design baseline. Protobuf
 field numbers and file decomposition remain implementation details until the

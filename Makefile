@@ -1,4 +1,4 @@
-.PHONY: breaking contracts-check format format-check lint test
+.PHONY: breaking contracts-check format format-check generate-semantic-operation-map lint test
 
 BUF ?= buf
 BREAKING_AGAINST ?=
@@ -18,7 +18,11 @@ ifndef BREAKING_AGAINST
 endif
 	$(BUF) breaking --against $(BREAKING_AGAINST)
 
+generate-semantic-operation-map:
+	python3 scripts/generate-semantic-operation-map.py
+
 contracts-check:
+	python3 scripts/generate-semantic-operation-map.py --check
 	python3 scripts/check-semantic-refactoring-contracts.py
 
 test: lint format-check contracts-check

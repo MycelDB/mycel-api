@@ -35,7 +35,10 @@
     {"name": "retrieval.maintenance.read", "scopes": ["system", "space", "domain"], "implies": []},
     {"name": "retrieval.maintenance.manage", "scopes": ["system", "space", "domain"], "implies": ["retrieval.maintenance.read"]},
     {"name": "retrieval.storage.inspect", "scopes": ["system", "space", "domain"], "implies": []},
-    {"name": "retrieval.storage.apply", "scopes": ["system", "space", "domain"], "implies": ["retrieval.storage.inspect"]}
+    {"name": "retrieval.storage.apply", "scopes": ["system", "space", "domain"], "implies": ["retrieval.storage.inspect"]},
+    {"name": "schema.read", "scopes": ["space", "domain"], "implies": []},
+    {"name": "schema.manage", "scopes": ["space", "domain"], "implies": ["schema.read"]},
+    {"name": "query.run", "scopes": ["space", "domain"], "implies": []}
   ],
   "forbidden_target_prefixes": [
     "semantic."

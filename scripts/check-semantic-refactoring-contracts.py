@@ -136,6 +136,102 @@ def validate_capabilities() -> None:
                 raise AssertionError(f"{name}: invalid implication {implied!r}")
 
 
+def validate_descriptor_shape() -> None:
+    contract = load("descriptor-shape-contract.json")
+    package_policy = contract.get("package_policy", {})
+    if package_policy.get("allowed") != ["mycel.admin.v1", "mycel.client.v1", "mycel.common.v1"]:
+        raise AssertionError("descriptor package policy must retain the accepted v1 packages")
+    if package_policy.get("parallel_v2_forbidden") is not True:
+        raise AssertionError("parallel v2 packages must remain forbidden")
+
+    revision = contract.get("domain_revision", {})
+    if revision.get("message") != "mycel.common.v1.DomainRevision":
+        raise AssertionError("DomainRevision must be owned by mycel.common.v1")
+    fields = {item.get("name"): item for item in revision.get("fields", [])}
+    if fields.get("consistency_domain_id", {}).get("type") != "string":
+        raise AssertionError("DomainRevision.consistency_domain_id must be string")
+    revision_field = fields.get("revision", {})
+    if revision_field.get("type") != "uint64" or revision_field.get("sdk_representation") != "opaque_string_safe":
+        raise AssertionError("DomainRevision.revision must be uint64 and string-safe in SDKs")
+    forbidden_raft = set(revision.get("forbidden_data_revision_fields", []))
+    if forbidden_raft != {"min_raft_index", "served_raft_index", "base_raft_index", "raft_index"}:
+        raise AssertionError("data revision contract must forbid public Raft-index aliases")
+
+    evidence = contract.get("retrieval_revision_evidence", {})
+    require_unique(evidence.get("response_fields", []), "retrieval response evidence fields")
+    require_unique(evidence.get("per_access_path_fields", []), "per-path evidence fields")
+    if evidence.get("collapse_across_paths_forbidden") is not True:
+        raise AssertionError("retrieval path evidence must not be collapsed")
+    for required in {"requested_revision", "served_revision", "visible_revision", "authorization_revision"}:
+        if required not in evidence.get("response_fields", []):
+            raise AssertionError(f"retrieval response evidence is missing {required}")
+    for required in {"base_revision", "searchable_revision", "durable_revision", "statistics_revision"}:
+        if required not in evidence.get("per_access_path_fields", []):
+            raise AssertionError(f"per-path evidence is missing {required}")
+
+    vector_input = contract.get("vector_query_input", {})
+    if vector_input.get("oneof") != "query_input" or vector_input.get("members") != ["text", "typed_vector"]:
+        raise AssertionError("vector query input must be the exclusive text/typed-vector oneof")
+    if vector_input.get("precedence_rule_forbidden") is not True:
+        raise AssertionError("vector query input must not define precedence")
+    if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
+        raise AssertionError("target forbidden symbol prefixes changed")
+
+
+def validate_operation_map() -> None:
+    target = load("target-api-services.json")
+    mapping = load("operation-rpc-map.json")
+    capability_names = {
+        item["name"] for item in load("capability-registry.json").get("capabilities", [])
+    }
+    target_services = {item["name"]: item for item in target["services"]}
+    mapped_services = {item["service"]: item for item in mapping.get("services", [])}
+    if set(mapped_services) != set(target_services):
+        raise AssertionError("operation-to-RPC map service set does not match target services")
+
+    full_rpc_names: list[str] = []
+    for service_name, service in mapped_services.items():
+        target_service = target_services[service_name]
+        if service.get("package") != target_service.get("package"):
+            raise AssertionError(f"{service_name}: package differs from target service golden")
+        proto_file = service.get("proto_file", "")
+        package_path = service["package"].replace(".", "/")
+        if not proto_file.startswith(package_path + "/") or not proto_file.endswith(".proto"):
+            raise AssertionError(f"{service_name}: invalid proto file {proto_file!r}")
+        operations = service.get("operations", [])
+        if [item.get("operation") for item in operations] != target_service.get("operations"):
+            raise AssertionError(f"{service_name}: operation order differs from target service golden")
+        for item in operations:
+            rpc_name = item.get("rpc", "")
+            if not OPERATION_PATTERN.fullmatch(rpc_name):
+                raise AssertionError(f"{service_name}: invalid RPC name {rpc_name!r}")
+            if item.get("request") != f"{rpc_name}Request" or item.get("response") != f"{rpc_name}Response":
+                raise AssertionError(f"{service_name}.{rpc_name}: request/response naming mismatch")
+            if item.get("streaming") not in {"unary", "client_streaming", "server_streaming", "bidirectional_streaming"}:
+                raise AssertionError(f"{service_name}.{rpc_name}: invalid streaming shape")
+            if item.get("idempotency") not in {"none", "idempotency_key", "operation_identity"}:
+                raise AssertionError(f"{service_name}.{rpc_name}: invalid idempotency contract")
+            if item.get("capability") not in capability_names:
+                raise AssertionError(f"{service_name}.{rpc_name}: unknown capability {item.get('capability')!r}")
+            if not isinstance(item.get("pagination"), bool):
+                raise AssertionError(f"{service_name}.{rpc_name}: pagination must be boolean")
+            full_rpc_names.append(f"{service['package']}.{service_name}/{rpc_name}")
+    require_unique(full_rpc_names, "fully-qualified RPC names")
+
+    bootstrap = mapping.get("bootstrap_rpcs", [])
+    if len(bootstrap) != 1:
+        raise AssertionError("exactly one compatibility bootstrap RPC is required")
+    compatibility = bootstrap[0]
+    if (
+        compatibility.get("package") != "mycel.common.v1"
+        or compatibility.get("service") != "AuthService"
+        or compatibility.get("rpc") != "GetServerCompatibility"
+        or compatibility.get("capability") != "authenticated"
+        or compatibility.get("streaming") != "unary"
+    ):
+        raise AssertionError("compatibility bootstrap RPC must be authenticated AuthService.GetServerCompatibility")
+
+
 def validate_errors() -> None:
     registry = load("error-reason-registry.json")
     if registry.get("domain") != "myceldb.io":
@@ -224,6 +320,8 @@ def validate_operability() -> None:
 def main() -> None:
     validate_services()
     validate_capabilities()
+    validate_descriptor_shape()
+    validate_operation_map()
     validate_errors()
     validate_operability()
     print("semantic refactoring API contract goldens passed")
