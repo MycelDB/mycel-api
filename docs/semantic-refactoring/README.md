@@ -1,9 +1,10 @@
-# Semantic refactoring Phase 0 API goldens
+# Semantic refactoring API contracts
 
 These machine-readable artifacts freeze the public contract direction accepted by
-MycelDB Technical Design Baseline 2.0 before protobuf implementation begins.
-They are executable planning goldens, not generated descriptors and not active
-RPCs.
+MycelDB Technical Design Baseline 2.0. They combine executable target goldens
+with the active Phase 2 common revision, compatibility, operation and error
+contracts; later-phase target services remain planning goldens until their owning
+protobuf tranche lands.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.

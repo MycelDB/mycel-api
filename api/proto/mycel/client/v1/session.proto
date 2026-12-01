@@ -6,6 +6,7 @@ package mycel.client.v1;
 
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/revision.proto";
 
 // SessionService manages daemon-owned graph sessions. A session is a
 // space/domain-scoped working context used for caching, resource pinning, and
@@ -100,6 +101,13 @@ message BeginTransactionRequest {
   // the daemon generates one and returns it on GraphTransaction and
   // TransactionCommit.
   string operation_id = 3;
+
+  // Optional read selector for a read-only transaction. latest pins the current
+  // committed revision, exact_revision pins an available historical revision,
+  // minimum_revision waits boundedly for at least that revision, and
+  // read_only_transaction_id returns the matching active transaction without
+  // creating a new snapshot identity.
+  mycel.common.v1.ReadContext read_context = 4;
 }
 
 message BeginTransactionResponse {
