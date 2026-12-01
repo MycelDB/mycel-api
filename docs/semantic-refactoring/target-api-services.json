@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "design_baseline": "2.0",
+  "packages": [
+    "mycel.admin.v1",
+    "mycel.client.v1",
+    "mycel.common.v1"
+  ],
+  "services": [
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminEmbeddingTypeService",
+      "phase": 3,
+      "operations": ["Create", "Get", "List", "UpdateMetadata", "Deprecate", "Reactivate", "Retire", "Delete", "ListUsageClaims", "ReconcileUsageClaims"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminEmbeddingDefinitionService",
+      "phase": 3,
+      "operations": ["Create", "Get", "List", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "DeprecateVersion", "ReactivateVersion", "RetireVersion", "Delete", "ListUsage"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminAnalyzerService",
+      "phase": 3,
+      "operations": ["Create", "Get", "List", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "DeprecateVersion", "ReactivateVersion", "RetireVersion", "Delete", "ListUsage"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminIndexService",
+      "phase": 5,
+      "operations": ["Create", "Get", "List", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "DeprecateVersion", "ReactivateVersion", "RetireVersion", "Delete", "ListUsage", "GetGeneration", "ListGenerations"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminSearchProfileService",
+      "phase": 10,
+      "operations": ["Create", "Get", "List", "CreateVersion", "GetVersion", "ListVersions", "ValidateVersion", "ActivateVersion", "DeprecateVersion", "ReactivateVersion", "RetireVersion", "Delete", "ListUsage"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceCatalogService",
+      "phase": 3,
+      "operations": ["CreateEndpoint", "GetEndpoint", "ListEndpoints", "CreateModel", "GetModel", "ListModels", "CreateCapability", "GetCapability", "ListCapabilities", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "RetireVersion"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceProfileService",
+      "phase": 3,
+      "operations": ["Create", "Get", "List", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "DeprecateVersion", "ReactivateVersion", "RetireVersion", "Delete", "ListUsage"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceCredentialService",
+      "phase": 3,
+      "operations": ["Create", "GetMetadata", "List", "Rotate", "SetStatus", "Delete"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceAuthorizationService",
+      "phase": 3,
+      "operations": ["CreateGrant", "GetGrant", "ListGrants", "RevokeGrant", "CreatePolicy", "GetPolicy", "ListPolicies", "ExpirePolicy"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceBudgetService",
+      "phase": 3,
+      "operations": ["CreatePolicy", "GetPolicy", "ListPolicies", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "GetUsage"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminInferenceAttemptService",
+      "phase": 3,
+      "operations": ["GetAttempt", "ListAttempts", "WatchAttempts"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminRetrievalMaintenanceService",
+      "phase": 5,
+      "operations": ["Inspect", "Validate", "StartRebuild", "StartCompaction", "StartManagedGeneration", "StartBackfill", "StartReconciliation", "RetryOperation", "GetOperation", "ListOperations", "WatchOperation", "CancelOperation"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminRetrievalStorageService",
+      "phase": 11,
+      "operations": ["InspectRetrievalStorage", "PlanRetrievalStorageAction", "ApplyRetrievalStorageAction", "GetRetrievalStorageOperation", "ListRetrievalStorageOperations", "WatchRetrievalStorageOperation", "CancelRetrievalStorageOperation"]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "name": "AdminSchemaService",
+      "phase": 3,
+      "operations": ["ValidateSchema", "PlanSchema", "ApplySchema"]
+    },
+    {
+      "package": "mycel.client.v1",
+      "name": "EmbeddingService",
+      "phase": 4,
+      "operations": ["CreateEmbeddingSet", "PutEmbeddingBatch", "FinalizeEmbeddingSet", "PublishEmbeddingSet", "AbortEmbeddingSet", "GetEmbeddingSet", "ListEmbeddingSets", "ExportEmbeddingSet", "DeleteEmbeddingSet", "ReplaceEmbedding"]
+    },
+    {
+      "package": "mycel.client.v1",
+      "name": "DerivedDataService",
+      "phase": 4,
+      "operations": ["ListDerivedDataWork", "GetDerivedSourceSnapshot", "PublishDerivedData", "SubscribeDerivedDataInvalidations"]
+    },
+    {
+      "package": "mycel.client.v1",
+      "name": "RetrievalService",
+      "phase": 5,
+      "operations": ["ExecuteRetrieval", "ExplainRetrieval", "ExecuteSearchProfile", "ExplainSearchProfile"]
+    },
+    {
+      "package": "mycel.client.v1",
+      "name": "QueryService",
+      "phase": 9,
+      "operations": ["ExecuteGQLWithTypedParameters", "ExplainGQLWithTypedParameters"]
+    }
+  ],
+  "common_contracts": [
+    "DomainRevision",
+    "ReadContext",
+    "ReadSecurityEvidence",
+    "ServerCompatibility",
+    "MycelErrorDetail",
+    "RetryDisposition",
+    "LongRunningOperation",
+    "OperationWatchCursor",
+    "RetrievalPolicy",
+    "RetrievalEvidence"
+  ],
+  "forbidden_target_prefixes": [
+    "Semantic",
+    "IntelligenceAccess"
+  ]
+}
