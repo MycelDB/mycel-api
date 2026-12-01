@@ -75,6 +75,21 @@ Implementations should use canonical gRPC status codes consistently:
 
 Clients should not parse human-readable error strings for control flow. Use gRPC status codes and any structured error details exposed by the implementation.
 
+### Application readiness
+
+`AdminClusterService.GetClusterHealth` can return `application_readiness` to an
+authenticated caller with `cluster.read`. It describes the responding daemon's
+ability to serve or route its full core graph workload: `ready`, `degraded`
+(known blocker), or `unknown` (insufficient evidence). Blocking groups can
+include a graph partition ID, a known Raft leader, intended replica placement,
+and the age of the latest applicable probe. A failed probe does not establish
+quorum loss, and placement does not establish replica reachability.
+
+The field is additive. If it is absent, the caller lacks access or the daemon
+does not provide this signal; clients must not treat absence as ready. The
+existing health and readiness fields keep their previous meaning. This signal
+is not proof that stopping another voter is safe.
+
 ### Revision-fenced graph commits
 
 Graph and query read responses may include an opaque `ReadMetadata.revision_witness`.
