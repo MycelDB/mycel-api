@@ -31,5 +31,7 @@ Changes to service ownership, a stable capability/error name, retry semantics or
 security/redaction behavior require review against the design baseline. Phase 3
 credentials remain write-only, versioned resources expose exact dependency
 fingerprints, and retirement/deletion uses the common operation envelope.
-Protobuf field numbers and file decomposition remain implementation details until
+Inference price definitions are immutable catalog versions bound to exact
+capability versions; attempts expose only the pinned price-version identity and
+integer reserved/charged cost evidence. Protobuf field numbers and file decomposition remain implementation details until
 the owning API tranche.
