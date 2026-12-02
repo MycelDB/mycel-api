@@ -75,6 +75,21 @@ Implementations should use canonical gRPC status codes consistently:
 
 Clients should not parse human-readable error strings for control flow. Use gRPC status codes and any structured error details exposed by the implementation.
 
+### Application readiness
+
+`AdminClusterService.GetClusterHealth` can return `application_readiness` to an
+authenticated caller with `cluster.read`. It describes the responding daemon's
+ability to serve or route its full core graph workload: `ready`, `degraded`
+(known blocker), or `unknown` (insufficient evidence). Blocking groups can
+include a graph partition ID, a known Raft leader, intended replica placement,
+and the age of the latest applicable probe. A failed probe does not establish
+quorum loss, and placement does not establish replica reachability.
+
+The field is additive. If it is absent, the caller lacks access or the daemon
+does not provide this signal; clients must not treat absence as ready. The
+existing health and readiness fields keep their previous meaning. This signal
+is not proof that stopping another voter is safe.
+
 ### Revision-fenced graph commits
 
 Graph and query read responses may include an opaque `ReadMetadata.revision_witness`.
@@ -190,6 +205,20 @@ opaque non-secret values of at most 128 UTF-8 bytes. Application-generated
 stable node and edge IDs make individual entity writes naturally retryable;
 transaction idempotency complements those IDs by deduplicating the complete
 multi-effect commit.
+
+`TransactionService.GetCommitOutcome` checks the original transaction ID, key,
+space and domain without replaying `CommitTransaction` or using the transaction
+home. It requires the original authenticated principal and current domain and
+graph read access. In Raft mode the lookup checks quorum; a node that cannot
+serve the request returns an RPC error, not a decision about the write.
+
+- `COMMITTED` contains the exact original `TransactionCommit`.
+- `UNKNOWN` carries no commit. A missing, expired or mismatched record does not
+  prove that the write failed and is not a cue to replay it.
+
+The lookup does not finalize transaction state, deliver change events or extend
+idempotency retention. This method is additive: clients must handle daemons
+that return `UNIMPLEMENTED` without assuming any commit outcome.
 
 `BeginTransactionRequest.operation_id` remains correlation metadata only. It is
 not an idempotency key or replay-protection mechanism.
