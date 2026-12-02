@@ -758,6 +758,36 @@
           "capability": "inference.catalog.read"
         },
         {
+          "operation": "CreatePriceDefinition",
+          "rpc": "CreateInferencePriceDefinition",
+          "request": "CreateInferencePriceDefinitionRequest",
+          "response": "CreateInferencePriceDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetPriceDefinition",
+          "rpc": "GetInferencePriceDefinition",
+          "request": "GetInferencePriceDefinitionRequest",
+          "response": "GetInferencePriceDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListPriceDefinitions",
+          "rpc": "ListInferencePriceDefinitions",
+          "request": "ListInferencePriceDefinitionsRequest",
+          "response": "ListInferencePriceDefinitionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
           "operation": "CreateVersion",
           "rpc": "CreateInferenceCatalogVersion",
           "request": "CreateInferenceCatalogVersionRequest",

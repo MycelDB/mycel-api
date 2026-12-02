@@ -41,7 +41,7 @@
       "package": "mycel.admin.v1",
       "name": "AdminInferenceCatalogService",
       "phase": 3,
-      "operations": ["CreateEndpoint", "GetEndpoint", "ListEndpoints", "CreateModel", "GetModel", "ListModels", "CreateCapability", "GetCapability", "ListCapabilities", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "RetireVersion"]
+      "operations": ["CreateEndpoint", "GetEndpoint", "ListEndpoints", "CreateModel", "GetModel", "ListModels", "CreateCapability", "GetCapability", "ListCapabilities", "CreatePriceDefinition", "GetPriceDefinition", "ListPriceDefinitions", "CreateVersion", "GetVersion", "ListVersions", "ActivateVersion", "RetireVersion"]
     },
     {
       "package": "mycel.admin.v1",
