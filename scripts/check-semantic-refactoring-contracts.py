@@ -382,6 +382,25 @@ def validate_phase3_proto_shapes() -> None:
         if re.search(r"\b(secret_value|ciphertext|encrypted_secret)\b", response.group("body"), re.IGNORECASE):
             raise AssertionError(f"{response_name}: credential responses must not expose secret material")
 
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "EMBEDDING_TYPE_READ",
+        "EMBEDDING_TYPE_MANAGE",
+        "EMBEDDING_DEFINITION_READ",
+        "EMBEDDING_DEFINITION_MANAGE",
+        "ANALYZER_READ",
+        "ANALYZER_MANAGE",
+        "SCHEMA_READ",
+        "SCHEMA_MANAGE",
+        "INFERENCE_AUTHORIZATION_READ",
+        "INFERENCE_AUTHORIZATION_MANAGE",
+        "INFERENCE_BUDGET_READ",
+        "INFERENCE_BUDGET_MANAGE",
+        "INFERENCE_ATTEMPT_READ",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 3 capability {capability}")
+
     for relative in (
         "mycel/admin/v1/embedding_type.proto",
         "mycel/admin/v1/embedding_definition.proto",
