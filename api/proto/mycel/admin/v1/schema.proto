@@ -4,13 +4,18 @@ syntax = "proto3";
 
 package mycel.admin.v1;
 
+import "google/protobuf/timestamp.proto";
 import "mycel/client/v1/schema.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/revision.proto";
 
 // AdminSchemaService exposes operator read/validation access to domain schemas.
 service AdminSchemaService {
   rpc GetDomainSchema(GetDomainSchemaRequest) returns (GetDomainSchemaResponse);
   rpc DeleteDomainSchema(DeleteDomainSchemaRequest) returns (DeleteDomainSchemaResponse);
   rpc ValidateSchema(ValidateSchemaRequest) returns (ValidateSchemaResponse);
+  rpc PlanSchema(PlanSchemaRequest) returns (PlanSchemaResponse);
+  rpc ApplySchema(ApplySchemaRequest) returns (ApplySchemaResponse);
 }
 
 message GetDomainSchemaRequest {
@@ -29,9 +34,117 @@ message DeleteDomainSchemaResponse {}
 
 message ValidateSchemaRequest {
   string gwl = 1;
+  string domain_id = 2;
+  mycel.common.v1.DomainRevision base_revision = 3;
 }
 
 message ValidateSchemaResponse {
   bool valid = 1;
   repeated mycel.client.v1.SchemaValidationIssue issues = 2;
+  mycel.common.v1.DomainRevision validated_revision = 3;
+  bytes input_fingerprint = 4;
+  repeated SchemaEntityTypePlan entity_types = 5;
+  repeated SchemaResolvedDefault resolved_defaults = 6;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 7;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 8;
+}
+
+enum SchemaEntityKind {
+  SCHEMA_ENTITY_KIND_UNSPECIFIED = 0;
+  SCHEMA_ENTITY_KIND_NODE = 1;
+  SCHEMA_ENTITY_KIND_EDGE = 2;
+}
+
+enum SchemaPlanActionKind {
+  SCHEMA_PLAN_ACTION_KIND_UNSPECIFIED = 0;
+  SCHEMA_PLAN_ACTION_KIND_CREATE = 1;
+  SCHEMA_PLAN_ACTION_KIND_UPDATE = 2;
+  SCHEMA_PLAN_ACTION_KIND_RENAME = 3;
+  SCHEMA_PLAN_ACTION_KIND_PROMOTE_DYNAMIC_FIELD = 4;
+  SCHEMA_PLAN_ACTION_KIND_BACKFILL = 5;
+  SCHEMA_PLAN_ACTION_KIND_DEPRECATE = 6;
+  SCHEMA_PLAN_ACTION_KIND_DELETE = 7;
+}
+
+message SchemaFieldPlan {
+  string field_id = 1;
+  string namespace = 2;
+  string name = 3;
+  repeated string previous_names = 4;
+  string value_type = 5;
+  bool required = 6;
+  bool dynamic_field_promotion = 7;
+  string promoted_dynamic_path = 8;
+  bytes structural_fingerprint = 9;
+}
+
+message SchemaEntityTypePlan {
+  string entity_type_id = 1;
+  SchemaEntityKind entity_kind = 2;
+  string namespace = 3;
+  string name = 4;
+  repeated string previous_names = 5;
+  repeated SchemaFieldPlan fields = 6;
+  bytes structural_fingerprint = 7;
+}
+
+message SchemaResolvedDefault {
+  string path = 1;
+  mycel.common.v1.ResourceIdentity resource = 2;
+  bytes structural_fingerprint = 3;
+}
+
+message SchemaPlanAction {
+  SchemaPlanActionKind kind = 1;
+  string path = 2;
+  mycel.common.v1.ResourceIdentity target = 3;
+  string previous_name = 4;
+  string next_name = 5;
+  string dynamic_path = 6;
+  bool destructive = 7;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 8;
+}
+
+message SchemaPlan {
+  string schema_plan_id = 1;
+  string domain_id = 2;
+  mycel.common.v1.DomainRevision base_revision = 3;
+  bytes input_fingerprint = 4;
+  bytes structural_fingerprint = 5;
+  repeated SchemaEntityTypePlan entity_types = 6;
+  repeated SchemaResolvedDefault resolved_defaults = 7;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 8;
+  repeated SchemaPlanAction actions = 9;
+  repeated mycel.common.v1.ValidationDiagnostic dependency_diagnostics = 10;
+  repeated mycel.common.v1.ValidationDiagnostic ambiguity_diagnostics = 11;
+  repeated mycel.common.v1.ValidationDiagnostic destructive_change_diagnostics = 12;
+  bool applicable = 13;
+  google.protobuf.Timestamp create_time = 14;
+  google.protobuf.Timestamp expire_time = 15;
+}
+
+message PlanSchemaRequest {
+  string domain_id = 1;
+  string gwl = 2;
+  mycel.common.v1.DomainRevision base_revision = 3;
+}
+
+message PlanSchemaResponse {
+  SchemaPlan plan = 1;
+}
+
+message ApplySchemaRequest {
+  string domain_id = 1;
+  string schema_plan_id = 2;
+  bytes expected_plan_fingerprint = 3;
+  mycel.common.v1.DomainRevision expected_base_revision = 4;
+  string idempotency_key = 5;
+}
+
+message ApplySchemaResponse {
+  string schema_plan_id = 1;
+  mycel.common.v1.DomainRevision schema_revision = 2;
+  bytes active_schema_fingerprint = 3;
+  repeated mycel.common.v1.ResourceIdentity created_resources = 4;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 5;
 }

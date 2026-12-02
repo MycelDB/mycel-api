@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/revision.proto";
+
+// ResourceLifecycle is the common logical lifecycle for versioned catalog
+// resources. DELETED resources retain permanent identity tombstones.
+enum ResourceLifecycle {
+  RESOURCE_LIFECYCLE_UNSPECIFIED = 0;
+  RESOURCE_LIFECYCLE_ACTIVE = 1;
+  RESOURCE_LIFECYCLE_DEPRECATED = 2;
+  RESOURCE_LIFECYCLE_RETIRED = 3;
+  RESOURCE_LIFECYCLE_DELETED = 4;
+}
+
+// ResourceReadiness reports whether an immutable version may be activated or
+// used by later physical resources.
+enum ResourceReadiness {
+  RESOURCE_READINESS_UNSPECIFIED = 0;
+  RESOURCE_READINESS_PENDING = 1;
+  RESOURCE_READINESS_READY = 2;
+  RESOURCE_READINESS_BLOCKED = 3;
+  RESOURCE_READINESS_FAILED = 4;
+}
+
+enum DiagnosticSeverity {
+  DIAGNOSTIC_SEVERITY_UNSPECIFIED = 0;
+  DIAGNOSTIC_SEVERITY_INFO = 1;
+  DIAGNOSTIC_SEVERITY_WARNING = 2;
+  DIAGNOSTIC_SEVERITY_ERROR = 3;
+}
+
+message ValidationDiagnostic {
+  string code = 1;
+  DiagnosticSeverity severity = 2;
+  string path = 3;
+  string message = 4;
+  map<string, string> metadata = 5;
+}
+
+message ResourceScope {
+  string space_id = 1;
+  string domain_id = 2;
+}
+
+// EtagPrecondition is opaque. Clients may retain and return an etag but must
+// not parse, synthesize, compare or order it.
+message EtagPrecondition {
+  bytes etag = 1;
+}
+
+message ResourceIdentity {
+  string resource_type = 1;
+  string resource_id = 2;
+  string version_id = 3;
+  ResourceScope scope = 4;
+}
+
+message ResolvedDependency {
+  ResourceIdentity identity = 1;
+  bytes structural_fingerprint = 2;
+  string dependency_kind = 3;
+}
+
+message UsageReference {
+  ResourceIdentity owner = 1;
+  string usage_kind = 2;
+  DomainRevision owner_revision = 3;
+  google.protobuf.Timestamp create_time = 4;
+}
+
+// TypedParameterDefinition drives SDK and Console editors without exposing
+// provider request bodies or credential material.
+message TypedParameterDefinition {
+  string name = 1;
+  string display_name = 2;
+  string description = 3;
+  ParameterValueType value_type = 4;
+  bool required = 5;
+  bool sensitive = 6;
+  ParameterValue default_value = 7;
+  repeated ParameterValue allowed_values = 8;
+  double minimum_number = 9;
+  double maximum_number = 10;
+  uint32 maximum_length = 11;
+}
+
+enum ParameterValueType {
+  PARAMETER_VALUE_TYPE_UNSPECIFIED = 0;
+  PARAMETER_VALUE_TYPE_STRING = 1;
+  PARAMETER_VALUE_TYPE_INTEGER = 2;
+  PARAMETER_VALUE_TYPE_NUMBER = 3;
+  PARAMETER_VALUE_TYPE_BOOLEAN = 4;
+  PARAMETER_VALUE_TYPE_STRING_LIST = 5;
+}
+
+message ParameterValue {
+  oneof value {
+    string string_value = 1;
+    sint64 integer_value = 2;
+    double number_value = 3;
+    bool boolean_value = 4;
+    StringList string_list_value = 5;
+  }
+}
+
+message StringList {
+  repeated string values = 1;
+}

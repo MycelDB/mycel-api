@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/inference.proto";
+import "mycel/common/v1/inference_control.proto";
+
+service AdminInferenceAuthorizationService {
+  rpc CreateInferenceCredentialGrant(CreateInferenceCredentialGrantRequest) returns (CreateInferenceCredentialGrantResponse);
+  rpc GetInferenceCredentialGrant(GetInferenceCredentialGrantRequest) returns (GetInferenceCredentialGrantResponse);
+  rpc ListInferenceCredentialGrants(ListInferenceCredentialGrantsRequest) returns (ListInferenceCredentialGrantsResponse);
+  rpc RevokeInferenceCredentialGrant(RevokeInferenceCredentialGrantRequest) returns (RevokeInferenceCredentialGrantResponse);
+  rpc CreateInferenceAuthorizationPolicy(CreateInferenceAuthorizationPolicyRequest) returns (CreateInferenceAuthorizationPolicyResponse);
+  rpc GetInferenceAuthorizationPolicy(GetInferenceAuthorizationPolicyRequest) returns (GetInferenceAuthorizationPolicyResponse);
+  rpc ListInferenceAuthorizationPolicies(ListInferenceAuthorizationPoliciesRequest) returns (ListInferenceAuthorizationPoliciesResponse);
+  rpc ExpireInferenceAuthorizationPolicy(ExpireInferenceAuthorizationPolicyRequest) returns (ExpireInferenceAuthorizationPolicyResponse);
+}
+
+message InferenceCredentialGrant {
+  string inference_credential_grant_id = 1;
+  uint64 revision = 2;
+  mycel.common.v1.ResourceScope resource_scope = 3;
+  string inference_credential_id = 4;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 5;
+  repeated mycel.common.v1.InferenceOperation operations = 6;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 7;
+  repeated string inference_profile_version_ids = 8;
+  repeated string capability_version_ids = 9;
+  repeated string actor_principal_ids = 10;
+  repeated string on_behalf_of_principal_ids = 11;
+  int32 priority = 12;
+  mycel.common.v1.InferenceAuthorizationState state = 13;
+  bytes etag = 14;
+  bytes authorization_revision = 15;
+  google.protobuf.Timestamp create_time = 16;
+  google.protobuf.Timestamp expire_time = 17;
+  google.protobuf.Timestamp revoke_time = 18;
+  string revoke_reason = 19;
+}
+
+message InferenceAuthorizationPolicy {
+  string inference_authorization_policy_id = 1;
+  uint64 revision = 2;
+  mycel.common.v1.ResourceScope resource_scope = 3;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 4;
+  repeated mycel.common.v1.InferenceOperation operations = 5;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 6;
+  repeated string inference_profile_version_ids = 7;
+  repeated string endpoint_version_ids = 8;
+  repeated string model_version_ids = 9;
+  repeated string capability_version_ids = 10;
+  mycel.common.v1.InferencePolicyAction action = 11;
+  bool no_inference = 12;
+  mycel.common.v1.InferencePrivacyRequirement privacy_requirement = 13;
+  uint32 maximum_input_tokens = 14;
+  uint32 maximum_output_tokens = 15;
+  uint32 maximum_requests_per_run = 16;
+  repeated string data_classes = 17;
+  int32 priority = 18;
+  mycel.common.v1.InferenceAuthorizationState state = 19;
+  bytes etag = 20;
+  bytes authorization_revision = 21;
+  google.protobuf.Timestamp create_time = 22;
+  google.protobuf.Timestamp expire_time = 23;
+  string expire_reason = 24;
+}
+
+message CreateInferenceCredentialGrantRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_credential_grant_id = 2;
+  string inference_credential_id = 3;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 4;
+  repeated mycel.common.v1.InferenceOperation operations = 5;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 6;
+  repeated string inference_profile_version_ids = 7;
+  repeated string capability_version_ids = 8;
+  repeated string actor_principal_ids = 9;
+  repeated string on_behalf_of_principal_ids = 10;
+  int32 priority = 11;
+  google.protobuf.Timestamp expire_time = 12;
+  string idempotency_key = 13;
+}
+
+message CreateInferenceCredentialGrantResponse {
+  InferenceCredentialGrant grant = 1;
+}
+
+message GetInferenceCredentialGrantRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_credential_grant_id = 2;
+}
+
+message GetInferenceCredentialGrantResponse {
+  InferenceCredentialGrant grant = 1;
+}
+
+message ListInferenceCredentialGrantsRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  string inference_credential_id = 4;
+  repeated mycel.common.v1.InferenceAuthorizationState state = 5;
+}
+
+message ListInferenceCredentialGrantsResponse {
+  repeated InferenceCredentialGrant grants = 1;
+  string next_page_token = 2;
+}
+
+message RevokeInferenceCredentialGrantRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_credential_grant_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message RevokeInferenceCredentialGrantResponse {
+  InferenceCredentialGrant grant = 1;
+}
+
+message CreateInferenceAuthorizationPolicyRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_authorization_policy_id = 2;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 3;
+  repeated mycel.common.v1.InferenceOperation operations = 4;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 5;
+  repeated string inference_profile_version_ids = 6;
+  repeated string endpoint_version_ids = 7;
+  repeated string model_version_ids = 8;
+  repeated string capability_version_ids = 9;
+  mycel.common.v1.InferencePolicyAction action = 10;
+  bool no_inference = 11;
+  mycel.common.v1.InferencePrivacyRequirement privacy_requirement = 12;
+  uint32 maximum_input_tokens = 13;
+  uint32 maximum_output_tokens = 14;
+  uint32 maximum_requests_per_run = 15;
+  repeated string data_classes = 16;
+  int32 priority = 17;
+  google.protobuf.Timestamp expire_time = 18;
+  string idempotency_key = 19;
+}
+
+message CreateInferenceAuthorizationPolicyResponse {
+  InferenceAuthorizationPolicy policy = 1;
+}
+
+message GetInferenceAuthorizationPolicyRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_authorization_policy_id = 2;
+}
+
+message GetInferenceAuthorizationPolicyResponse {
+  InferenceAuthorizationPolicy policy = 1;
+}
+
+message ListInferenceAuthorizationPoliciesRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  repeated mycel.common.v1.InferenceAuthorizationState state = 4;
+}
+
+message ListInferenceAuthorizationPoliciesResponse {
+  repeated InferenceAuthorizationPolicy policies = 1;
+  string next_page_token = 2;
+}
+
+message ExpireInferenceAuthorizationPolicyRequest {
+  mycel.common.v1.ResourceScope resource_scope = 1;
+  string inference_authorization_policy_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message ExpireInferenceAuthorizationPolicyResponse {
+  InferenceAuthorizationPolicy policy = 1;
+}

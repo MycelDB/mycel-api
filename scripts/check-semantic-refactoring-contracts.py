@@ -248,6 +248,156 @@ def validate_phase2_proto_shapes() -> None:
             raise AssertionError(f"Freshness is missing {state}")
 
 
+def require_proto_service_rpcs(relative: str, service: str, rpcs: list[str]) -> None:
+    text = proto_text(relative)
+    match = re.search(rf"service\s+{re.escape(service)}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{relative}: missing service {service}")
+    body = match.group("body")
+    for rpc in rpcs:
+        pattern = rf"\brpc\s+{re.escape(rpc)}\s*\("
+        if re.search(pattern, body) is None:
+            raise AssertionError(f"{relative}: {service} is missing RPC {rpc}")
+
+
+def validate_phase3_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    phase3_services = {
+        item["name"]: item
+        for item in load("target-api-services.json")["services"]
+        if item.get("phase") == 3
+    }
+    mapped = {item["service"]: item for item in mapping["services"]}
+    for service_name, target in phase3_services.items():
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+        if service_name != "AdminSchemaService" and target.get("operations") != [
+            item["operation"] for item in service["operations"]
+        ]:
+            raise AssertionError(f"{service_name}: target operation order changed")
+
+    require_proto_fields(
+        "mycel/admin/v1/embedding_type.proto",
+        "EmbeddingType",
+        {
+            "embedding_type_id": "string",
+            "space_id": "string",
+            "dimensions": "uint32",
+            "structural_fingerprint": "bytes",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/embedding_type.proto",
+        "EmbeddingTypeUsageClaim",
+        {
+            "usage_claim_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "owner_partition_id": "string",
+            "operation_identity": "string",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/embedding_definition.proto",
+        "EmbeddingDefinitionVersion",
+        {
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "embedding_type_usage_claim_id": "string",
+            "structural_fingerprint": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/analyzer.proto",
+        "AnalyzerVersion",
+        {
+            "analyzer_version_id": "string",
+            "structural_fingerprint": "bytes",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/schema.proto",
+        "SchemaPlan",
+        {
+            "schema_plan_id": "string",
+            "domain_id": "string",
+            "input_fingerprint": "bytes",
+            "structural_fingerprint": "bytes",
+            "applicable": "bool",
+        },
+    )
+
+    credential_text = proto_text("mycel/admin/v1/inference_credential.proto")
+    for response_name in (
+        "CreateInferenceCredentialResponse",
+        "GetInferenceCredentialMetadataResponse",
+        "ListInferenceCredentialsResponse",
+        "RotateInferenceCredentialResponse",
+        "SetInferenceCredentialStatusResponse",
+        "DeleteInferenceCredentialResponse",
+    ):
+        response = re.search(
+            rf"message\s+{response_name}\s*\{{(?P<body>.*?)\n\}}",
+            credential_text,
+            re.DOTALL,
+        )
+        if response is None:
+            raise AssertionError(f"inference_credential.proto: missing {response_name}")
+        if re.search(r"\b(secret_value|ciphertext|encrypted_secret)\b", response.group("body"), re.IGNORECASE):
+            raise AssertionError(f"{response_name}: credential responses must not expose secret material")
+
+    for relative in (
+        "mycel/admin/v1/embedding_type.proto",
+        "mycel/admin/v1/embedding_definition.proto",
+        "mycel/admin/v1/analyzer.proto",
+        "mycel/admin/v1/inference_catalog.proto",
+        "mycel/admin/v1/inference_profile.proto",
+        "mycel/admin/v1/inference_credential.proto",
+        "mycel/admin/v1/inference_authorization.proto",
+        "mycel/admin/v1/inference_budget.proto",
+        "mycel/admin/v1/inference_attempt.proto",
+    ):
+        text = proto_text(relative)
+        if re.search(r"\b(?:service|message|enum)\s+IntelligenceAccess", text):
+            raise AssertionError(f"{relative}: target IntelligenceAccess symbols are forbidden")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -392,6 +542,7 @@ def main() -> None:
     validate_capabilities()
     validate_descriptor_shape()
     validate_phase2_proto_shapes()
+    validate_phase3_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()

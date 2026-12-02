@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/operation.proto";
+
+service AdminEmbeddingTypeService {
+  rpc CreateEmbeddingType(CreateEmbeddingTypeRequest) returns (CreateEmbeddingTypeResponse);
+  rpc GetEmbeddingType(GetEmbeddingTypeRequest) returns (GetEmbeddingTypeResponse);
+  rpc ListEmbeddingTypes(ListEmbeddingTypesRequest) returns (ListEmbeddingTypesResponse);
+  rpc UpdateEmbeddingTypeMetadata(UpdateEmbeddingTypeMetadataRequest) returns (UpdateEmbeddingTypeMetadataResponse);
+  rpc DeprecateEmbeddingType(DeprecateEmbeddingTypeRequest) returns (DeprecateEmbeddingTypeResponse);
+  rpc ReactivateEmbeddingType(ReactivateEmbeddingTypeRequest) returns (ReactivateEmbeddingTypeResponse);
+  rpc RetireEmbeddingType(RetireEmbeddingTypeRequest) returns (RetireEmbeddingTypeResponse);
+  rpc DeleteEmbeddingType(DeleteEmbeddingTypeRequest) returns (DeleteEmbeddingTypeResponse);
+  rpc ListEmbeddingTypeUsageClaims(ListEmbeddingTypeUsageClaimsRequest) returns (ListEmbeddingTypeUsageClaimsResponse);
+  rpc ReconcileEmbeddingTypeUsageClaims(ReconcileEmbeddingTypeUsageClaimsRequest) returns (ReconcileEmbeddingTypeUsageClaimsResponse);
+}
+
+enum EmbeddingComponentFormat {
+  EMBEDDING_COMPONENT_FORMAT_UNSPECIFIED = 0;
+  EMBEDDING_COMPONENT_FORMAT_FLOAT32 = 1;
+}
+
+enum EmbeddingMetric {
+  EMBEDDING_METRIC_UNSPECIFIED = 0;
+  EMBEDDING_METRIC_COSINE = 1;
+  EMBEDDING_METRIC_INNER_PRODUCT = 2;
+  EMBEDDING_METRIC_SQUARED_L2 = 3;
+}
+
+enum EmbeddingNormalization {
+  EMBEDDING_NORMALIZATION_UNSPECIFIED = 0;
+  EMBEDDING_NORMALIZATION_NONE = 1;
+  EMBEDDING_NORMALIZATION_UNIT_L2 = 2;
+}
+
+message EmbeddingNumericalContract {
+  EmbeddingComponentFormat component_format = 1;
+  EmbeddingMetric metric = 2;
+  EmbeddingNormalization normalization = 3;
+  bool preserve_finite_subnormals = 4;
+  bool preserve_signed_zero_bytes = 5;
+  double unit_l2_tolerance = 6;
+}
+
+message EmbeddingType {
+  string embedding_type_id = 1;
+  string key = 2;
+  string display_name = 3;
+  string description = 4;
+  string space_id = 5;
+  uint32 dimensions = 6;
+  EmbeddingNumericalContract numerical_contract = 7;
+  bytes structural_fingerprint = 8;
+  mycel.common.v1.ResourceLifecycle lifecycle = 9;
+  mycel.common.v1.ResourceReadiness readiness = 10;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 11;
+  bytes etag = 12;
+  map<string, string> labels = 13;
+  google.protobuf.Timestamp create_time = 14;
+  google.protobuf.Timestamp update_time = 15;
+  google.protobuf.Timestamp delete_time = 16;
+}
+
+enum EmbeddingTypeUsageClaimState {
+  EMBEDDING_TYPE_USAGE_CLAIM_STATE_UNSPECIFIED = 0;
+  EMBEDDING_TYPE_USAGE_CLAIM_STATE_RESERVED = 1;
+  EMBEDDING_TYPE_USAGE_CLAIM_STATE_BOUND = 2;
+  EMBEDDING_TYPE_USAGE_CLAIM_STATE_RELEASED = 3;
+  EMBEDDING_TYPE_USAGE_CLAIM_STATE_UNRESOLVED = 4;
+}
+
+enum EmbeddingTypeClaimRootClass {
+  EMBEDDING_TYPE_CLAIM_ROOT_CLASS_UNSPECIFIED = 0;
+  EMBEDDING_TYPE_CLAIM_ROOT_CLASS_DEFINITION_VERSION = 1;
+  EMBEDDING_TYPE_CLAIM_ROOT_CLASS_INDEX_VERSION = 2;
+  EMBEDDING_TYPE_CLAIM_ROOT_CLASS_INFERENCE_PROFILE_VERSION = 3;
+  EMBEDDING_TYPE_CLAIM_ROOT_CLASS_STANDALONE_COLLECTION_VERSION = 4;
+}
+
+message EmbeddingTypeUsageClaim {
+  string usage_claim_id = 1;
+  string embedding_type_id = 2;
+  bytes embedding_type_fingerprint = 3;
+  string owner_partition_id = 4;
+  mycel.common.v1.ResourceIdentity root_resource = 5;
+  EmbeddingTypeClaimRootClass root_class = 6;
+  EmbeddingTypeUsageClaimState state = 7;
+  string operation_identity = 8;
+  uint64 partition_fence = 9;
+  bool retirement_acknowledged = 10;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 11;
+  google.protobuf.Timestamp create_time = 12;
+  google.protobuf.Timestamp bind_time = 13;
+  google.protobuf.Timestamp release_time = 14;
+  google.protobuf.Timestamp update_time = 15;
+}
+
+message CreateEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+  string key = 2;
+  string display_name = 3;
+  string description = 4;
+  string space_id = 5;
+  uint32 dimensions = 6;
+  EmbeddingNumericalContract numerical_contract = 7;
+  map<string, string> labels = 8;
+  string idempotency_key = 9;
+}
+
+message CreateEmbeddingTypeResponse {
+  EmbeddingType embedding_type = 1;
+}
+
+message GetEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+}
+
+message GetEmbeddingTypeResponse {
+  EmbeddingType embedding_type = 1;
+}
+
+message ListEmbeddingTypesRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 3;
+  bool include_deleted = 4;
+}
+
+message ListEmbeddingTypesResponse {
+  repeated EmbeddingType embedding_types = 1;
+  string next_page_token = 2;
+}
+
+message UpdateEmbeddingTypeMetadataRequest {
+  string embedding_type_id = 1;
+  string display_name = 2;
+  string description = 3;
+  map<string, string> labels = 4;
+  mycel.common.v1.EtagPrecondition precondition = 5;
+  string idempotency_key = 6;
+}
+
+message UpdateEmbeddingTypeMetadataResponse {
+  EmbeddingType embedding_type = 1;
+}
+
+message DeprecateEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+  string reason = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeprecateEmbeddingTypeResponse {
+  EmbeddingType embedding_type = 1;
+}
+
+message ReactivateEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+  mycel.common.v1.EtagPrecondition precondition = 2;
+  string idempotency_key = 3;
+}
+
+message ReactivateEmbeddingTypeResponse {
+  EmbeddingType embedding_type = 1;
+}
+
+message RetireEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+  mycel.common.v1.EtagPrecondition precondition = 2;
+  string idempotency_key = 3;
+}
+
+message RetireEmbeddingTypeResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message DeleteEmbeddingTypeRequest {
+  string embedding_type_id = 1;
+  mycel.common.v1.EtagPrecondition precondition = 2;
+  string idempotency_key = 3;
+}
+
+message DeleteEmbeddingTypeResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListEmbeddingTypeUsageClaimsRequest {
+  string embedding_type_id = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  repeated EmbeddingTypeUsageClaimState state = 4;
+  string owner_partition_id = 5;
+}
+
+message ListEmbeddingTypeUsageClaimsResponse {
+  repeated EmbeddingTypeUsageClaim usage_claims = 1;
+  string next_page_token = 2;
+}
+
+message ReconcileEmbeddingTypeUsageClaimsRequest {
+  string embedding_type_id = 1;
+  repeated string owner_partition_ids = 2;
+  string idempotency_key = 3;
+}
+
+message ReconcileEmbeddingTypeUsageClaimsResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}

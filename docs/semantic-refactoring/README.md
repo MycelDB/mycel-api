@@ -3,8 +3,9 @@
 These machine-readable artifacts freeze the public contract direction accepted by
 MycelDB Technical Design Baseline 2.0. They combine executable target goldens
 with the active Phase 2 common revision, compatibility, operation and error
-contracts; later-phase target services remain planning goldens until their owning
-protobuf tranche lands.
+contracts and the active Phase 3 schema, embedding/analyzer catalog and managed
+inference management contracts. Later-phase target services remain planning
+goldens until their owning protobuf tranche lands.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -27,6 +28,8 @@ protobuf tranche lands.
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
 Changes to service ownership, a stable capability/error name, retry semantics or
-security/redaction behavior require review against the design baseline. Protobuf
-field numbers and file decomposition remain implementation details until the
-owning API tranche.
+security/redaction behavior require review against the design baseline. Phase 3
+credentials remain write-only, versioned resources expose exact dependency
+fingerprints, and retirement/deletion uses the common operation envelope.
+Protobuf field numbers and file decomposition remain implementation details until
+the owning API tranche.

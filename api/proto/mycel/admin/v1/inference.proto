@@ -9,24 +9,8 @@ import "google/protobuf/timestamp.proto";
 import "mycel/common/v1/inference.proto";
 import "mycel/common/v1/intelligence_access.proto";
 
-// AdminInferenceCatalogService manages system-level model catalog resources used
-// by intelligence access profiles, semantic generation rules, semantic search,
-// and graph automations.
-service AdminInferenceCatalogService {
-  rpc ApplyInferencePackage(AdminInferenceCatalogServiceApplyInferencePackageRequest) returns (AdminInferenceCatalogServiceApplyInferencePackageResponse);
-  rpc ListInferencePackages(AdminInferenceCatalogServiceListInferencePackagesRequest) returns (AdminInferenceCatalogServiceListInferencePackagesResponse);
-  rpc ListModelEndpoints(AdminInferenceCatalogServiceListModelEndpointsRequest) returns (AdminInferenceCatalogServiceListModelEndpointsResponse);
-  rpc ListModels(AdminInferenceCatalogServiceListModelsRequest) returns (AdminInferenceCatalogServiceListModelsResponse);
-  rpc ListVectorStores(AdminInferenceCatalogServiceListVectorStoresRequest) returns (AdminInferenceCatalogServiceListVectorStoresResponse);
-  rpc ListModelEndpointCapabilities(AdminInferenceCatalogServiceListModelEndpointCapabilitiesRequest) returns (AdminInferenceCatalogServiceListModelEndpointCapabilitiesResponse);
-  rpc SetModelEndpointEnabled(AdminInferenceCatalogServiceSetModelEndpointEnabledRequest) returns (AdminInferenceCatalogServiceSetModelEndpointEnabledResponse);
-  rpc SetVectorStoreEnabled(AdminInferenceCatalogServiceSetVectorStoreEnabledRequest) returns (AdminInferenceCatalogServiceSetVectorStoreEnabledResponse);
-  rpc SetModelEndpointCapabilityEnabled(AdminInferenceCatalogServiceSetModelEndpointCapabilityEnabledRequest) returns (AdminInferenceCatalogServiceSetModelEndpointCapabilityEnabledResponse);
-  rpc DeleteModelEndpoint(AdminInferenceCatalogServiceDeleteModelEndpointRequest) returns (AdminInferenceCatalogServiceDeleteModelEndpointResponse);
-  rpc DeleteModel(AdminInferenceCatalogServiceDeleteModelRequest) returns (AdminInferenceCatalogServiceDeleteModelResponse);
-  rpc DeleteVectorStore(AdminInferenceCatalogServiceDeleteVectorStoreRequest) returns (AdminInferenceCatalogServiceDeleteVectorStoreResponse);
-  rpc DeleteModelEndpointCapability(AdminInferenceCatalogServiceDeleteModelEndpointCapabilityRequest) returns (AdminInferenceCatalogServiceDeleteModelEndpointCapabilityResponse);
-}
+// Legacy inference catalog messages remain in this file while the service and
+// replacement versioned catalog contracts are owned by inference_catalog.proto.
 
 message AdminInferenceCatalogServiceApplyInferencePackageRequest {
   string name = 1;
