@@ -23,6 +23,9 @@ service AdminInferenceCatalogService {
   rpc CreateInferenceCapability(CreateInferenceCapabilityRequest) returns (CreateInferenceCapabilityResponse);
   rpc GetInferenceCapability(GetInferenceCapabilityRequest) returns (GetInferenceCapabilityResponse);
   rpc ListInferenceCapabilities(ListInferenceCapabilitiesRequest) returns (ListInferenceCapabilitiesResponse);
+  rpc CreateInferencePriceDefinition(CreateInferencePriceDefinitionRequest) returns (CreateInferencePriceDefinitionResponse);
+  rpc GetInferencePriceDefinition(GetInferencePriceDefinitionRequest) returns (GetInferencePriceDefinitionResponse);
+  rpc ListInferencePriceDefinitions(ListInferencePriceDefinitionsRequest) returns (ListInferencePriceDefinitionsResponse);
   rpc CreateInferenceCatalogVersion(CreateInferenceCatalogVersionRequest) returns (CreateInferenceCatalogVersionResponse);
   rpc GetInferenceCatalogVersion(GetInferenceCatalogVersionRequest) returns (GetInferenceCatalogVersionResponse);
   rpc ListInferenceCatalogVersions(ListInferenceCatalogVersionsRequest) returns (ListInferenceCatalogVersionsResponse);
@@ -49,6 +52,7 @@ enum InferenceCatalogResourceKind {
   INFERENCE_CATALOG_RESOURCE_KIND_ENDPOINT = 1;
   INFERENCE_CATALOG_RESOURCE_KIND_MODEL = 2;
   INFERENCE_CATALOG_RESOURCE_KIND_CAPABILITY = 3;
+  INFERENCE_CATALOG_RESOURCE_KIND_PRICE_DEFINITION = 4;
 }
 
 message InferenceEndpoint {
@@ -79,6 +83,22 @@ message InferenceCatalogModel {
 
 message InferenceCapability {
   string inference_capability_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+// InferencePriceDefinition is a stable logical pricing identity. Immutable
+// versions bind exact capability versions so route failover cannot silently
+// apply pricing from another provider contract.
+message InferencePriceDefinition {
+  string inference_price_definition_id = 1;
   mycel.common.v1.ResourceScope scope = 2;
   string key = 3;
   string display_name = 4;
@@ -127,6 +147,17 @@ message InferenceCapabilityVersion {
   map<string, mycel.common.v1.ParameterValue> default_parameters = 11;
 }
 
+// Costs are denominated in integer currency micros. Token rates are per one
+// million tokens and are rounded upward during authoritative accounting.
+message InferencePriceDefinitionVersion {
+  string currency = 1;
+  repeated string capability_version_ids = 2;
+  int64 fixed_request_micros = 3;
+  int64 batch_item_micros = 4;
+  int64 input_micros_per_million_tokens = 5;
+  int64 output_micros_per_million_tokens = 6;
+}
+
 message InferenceCatalogVersion {
   string inference_catalog_version_id = 1;
   InferenceCatalogResourceKind resource_kind = 2;
@@ -137,6 +168,7 @@ message InferenceCatalogVersion {
     InferenceEndpointVersion endpoint = 6;
     InferenceModelVersion model = 7;
     InferenceCapabilityVersion capability = 8;
+    InferencePriceDefinitionVersion price_definition = 17;
   }
   repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 9;
   bytes structural_fingerprint = 10;
@@ -261,6 +293,43 @@ message ListInferenceCapabilitiesResponse {
   string next_page_token = 2;
 }
 
+message CreateInferencePriceDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_price_definition_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  InferencePriceDefinitionVersion initial_version = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferencePriceDefinitionResponse {
+  InferencePriceDefinition inference_price_definition = 1;
+  InferenceCatalogVersion initial_version = 2;
+}
+
+message GetInferencePriceDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_price_definition_id = 2;
+}
+
+message GetInferencePriceDefinitionResponse {
+  InferencePriceDefinition inference_price_definition = 1;
+  InferenceCatalogVersion active_version = 2;
+}
+
+message ListInferencePriceDefinitionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListInferencePriceDefinitionsResponse {
+  repeated InferencePriceDefinition inference_price_definitions = 1;
+  string next_page_token = 2;
+}
+
 message CreateInferenceCatalogVersionRequest {
   mycel.common.v1.ResourceScope scope = 1;
   InferenceCatalogResourceKind resource_kind = 2;
@@ -270,6 +339,7 @@ message CreateInferenceCatalogVersionRequest {
     InferenceEndpointVersion endpoint = 5;
     InferenceModelVersion model = 6;
     InferenceCapabilityVersion capability = 7;
+    InferencePriceDefinitionVersion price_definition = 10;
   }
   mycel.common.v1.EtagPrecondition resource_precondition = 8;
   string idempotency_key = 9;

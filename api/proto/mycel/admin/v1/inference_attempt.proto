@@ -50,6 +50,8 @@ message InferenceAttempt {
   google.protobuf.Timestamp provider_start_time = 32;
   google.protobuf.Timestamp completed_time = 33;
   google.protobuf.Timestamp update_time = 34;
+  string price_definition_version_id = 35;
+  int64 reserved_cost_micros = 36;
 }
 
 message InferenceAttemptWatchCursor {
