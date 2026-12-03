@@ -6,6 +6,18 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [v0.26.1] - 2026-12-02
+
+### Added
+
+- Added `GetClusterHealthResponse.application_readiness` to report verified application readiness separately from process liveness (Mycel #425).
+- Added `TransactionService.GetCommitOutcome`, a read-only lookup for an ambiguous idempotent graph commit. It returns the exact retained receipt when the commit is proven; `UNKNOWN` does not mean that the write failed (Mycel #427).
+
+### Compatibility
+
+- Both changes are additive in the existing `v1` packages. Existing clients can continue using the prior contract; regenerate bindings to use the new field and RPC, and use a daemon that implements them.
+- This publishes the API contract only, not new daemon, SDK, or Console releases.
+
 ## [v0.26.0] - 2026-11-26
 
 ### Added

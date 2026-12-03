@@ -43,6 +43,15 @@ service TransactionService {
   // ambiguous commit response can be retried safely.
   rpc CommitTransaction(CommitTransactionRequest) returns (CommitTransactionResponse);
 
+  // GetCommitOutcome reads the retained outcome of an idempotent graph commit
+  // without using the transaction home or replaying the write. The original
+  // authenticated principal must still have domain and graph read access.
+  // In Raft mode call a node hosting a replica of the space partition; the
+  // lookup requires a quorum-backed read. An unavailable read or an
+  // authentication/authorization error is an RPC error, not an outcome. An
+  // inconclusive result is not evidence that the write failed.
+  rpc GetCommitOutcome(GetCommitOutcomeRequest) returns (GetCommitOutcomeResponse);
+
   // RollbackTransaction discards pending mutations in a read-write transaction.
   rpc RollbackTransaction(RollbackTransactionRequest) returns (RollbackTransactionResponse);
 
@@ -160,6 +169,31 @@ message CommitTransactionResponse {
   // same idempotency binding. False for the first successful commit and for
   // commits that do not use idempotency_key.
   bool idempotent_replay = 2;
+}
+
+message GetCommitOutcomeRequest {
+  // All four fields are required. Use the original CommitTransaction values.
+  string transaction_id = 1;
+  // This is the same opaque, non-secret key accepted by CommitTransaction.
+  string idempotency_key = 2;
+  string space_id = 3;
+  string domain_id = 4;
+}
+
+message GetCommitOutcomeResponse {
+  CommitOutcomeStatus status = 1;
+  // Present only for COMMITTED. Contains the original commit metadata; the
+  // lookup itself does not acknowledge or change any server-side state.
+  TransactionCommit commit = 2;
+}
+
+enum CommitOutcomeStatus {
+  COMMIT_OUTCOME_STATUS_UNSPECIFIED = 0;
+  // No exact retained match was found (for example, the record expired, the
+  // key was reused, or the original request did not commit). Do not replay a
+  // write on the strength of this result alone.
+  COMMIT_OUTCOME_STATUS_UNKNOWN = 1;
+  COMMIT_OUTCOME_STATUS_COMMITTED = 2;
 }
 
 message RollbackTransactionRequest {

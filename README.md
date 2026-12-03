@@ -206,6 +206,20 @@ stable node and edge IDs make individual entity writes naturally retryable;
 transaction idempotency complements those IDs by deduplicating the complete
 multi-effect commit.
 
+`TransactionService.GetCommitOutcome` checks the original transaction ID, key,
+space and domain without replaying `CommitTransaction` or using the transaction
+home. It requires the original authenticated principal and current domain and
+graph read access. In Raft mode the lookup checks quorum; a node that cannot
+serve the request returns an RPC error, not a decision about the write.
+
+- `COMMITTED` contains the exact original `TransactionCommit`.
+- `UNKNOWN` carries no commit. A missing, expired or mismatched record does not
+  prove that the write failed and is not a cue to replay it.
+
+The lookup does not finalize transaction state, deliver change events or extend
+idempotency retention. This method is additive: clients must handle daemons
+that return `UNIMPLEMENTED` without assuming any commit outcome.
+
 `BeginTransactionRequest.operation_id` remains correlation metadata only. It is
 not an idempotency key or replay-protection mechanism.
 
