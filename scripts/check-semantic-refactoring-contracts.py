@@ -417,6 +417,125 @@ def validate_phase3_proto_shapes() -> None:
             raise AssertionError(f"{relative}: target IntelligenceAccess symbols are forbidden")
 
 
+def validate_phase4_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    phase4_services = {
+        item["name"]: item
+        for item in load("target-api-services.json")["services"]
+        if item.get("phase") == 4
+    }
+    mapped = {item["service"]: item for item in mapping["services"]}
+    for service_name, target in phase4_services.items():
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        if target.get("operations") != [item["operation"] for item in service["operations"]]:
+            raise AssertionError(f"{service_name}: target operation order changed")
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingSet",
+        {
+            "embedding_set_id": "string",
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "generation": "uint64",
+            "revision_token": "bytes",
+            "publication_token": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingVectorInput",
+        {
+            "embedding_id": "string",
+            "instance_key": "string",
+            "vector_float32_le": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingBatchProgress",
+        {
+            "batch_id": "string",
+            "content_digest": "bytes",
+            "committed_revision": "mycel.common.v1.DomainRevision",
+            "committed_vector_count": "uint64",
+            "committed_vector_bytes": "uint64",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/derived_data.proto",
+        "DerivedDataWork",
+        {
+            "work_epoch_id": "string",
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "next_generation": "uint64",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/derived_data.proto",
+        "DerivedSourceSnapshot",
+        {
+            "source_snapshot_token": "bytes",
+        },
+    )
+
+    embedding_text = proto_text("mycel/client/v1/embedding.proto")
+    if re.search(r"\b(?:float|double)\s+(?:values?|components?|vector)\b", embedding_text):
+        raise AssertionError("embedding.proto: authoritative vectors must use exact Float32 bytes")
+    for forbidden_field in ("segment_id", "slot", "physical_location", "file_path", "offset"):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", embedding_text):
+            raise AssertionError(f"embedding.proto: public physical field {forbidden_field} is forbidden")
+
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "EMBEDDING_SET_READ",
+        "EMBEDDING_SET_WRITE",
+        "EMBEDDING_SET_DELETE",
+        "DERIVED_DATA_READ",
+        "DERIVED_DATA_PUBLISH",
+        "DERIVED_DATA_SUBSCRIBE",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 4 capability {capability}")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -562,6 +681,7 @@ def main() -> None:
     validate_descriptor_shape()
     validate_phase2_proto_shapes()
     validate_phase3_proto_shapes()
+    validate_phase4_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()

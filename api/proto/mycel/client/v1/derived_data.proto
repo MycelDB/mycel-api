@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.client.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "mycel/client/v1/embedding.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/revision.proto";
+
+// DerivedDataService exposes authorized missing/stale work, fixed source
+// snapshots, preconditioned publication and invalidation subscriptions. Source
+// values and raw vectors must not enter cursors, errors, diagnostics or logs.
+service DerivedDataService {
+  rpc ListDerivedDataWork(ListDerivedDataWorkRequest) returns (ListDerivedDataWorkResponse);
+  rpc GetDerivedSourceSnapshot(GetDerivedSourceSnapshotRequest) returns (GetDerivedSourceSnapshotResponse);
+  rpc PublishDerivedData(PublishDerivedDataRequest) returns (PublishDerivedDataResponse);
+  rpc SubscribeDerivedDataInvalidations(SubscribeDerivedDataInvalidationsRequest) returns (stream SubscribeDerivedDataInvalidationsResponse);
+}
+
+enum DerivedDataGenerationMode {
+  DERIVED_DATA_GENERATION_MODE_UNSPECIFIED = 0;
+  DERIVED_DATA_GENERATION_MODE_MYCEL_MANAGED = 1;
+  DERIVED_DATA_GENERATION_MODE_EXTERNAL = 2;
+  DERIVED_DATA_GENERATION_MODE_EITHER = 3;
+}
+
+enum DerivedDataCardinality {
+  DERIVED_DATA_CARDINALITY_UNSPECIFIED = 0;
+  DERIVED_DATA_CARDINALITY_SINGLE = 1;
+  DERIVED_DATA_CARDINALITY_MULTIPLE = 2;
+}
+
+// DerivedDataWork describes one current missing/stale/invalid obligation. It
+// contains source identities and revision evidence but no source values.
+message DerivedDataWork {
+  string work_epoch_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  EmbeddingOwner owner = 3;
+  string embedding_definition_version_id = 4;
+  string embedding_type_id = 5;
+
+  // Opaque immutable type evidence. Clients must not construct, compare or
+  // order this fingerprint.
+  bytes embedding_type_fingerprint = 6;
+
+  DerivedDataGenerationMode generation_mode = 7;
+  DerivedDataCardinality cardinality = 8;
+  bool required = 9;
+  mycel.common.v1.Freshness freshness = 10;
+  repeated mycel.common.v1.SourceSnapshot sources = 11;
+  string current_embedding_set_id = 12;
+  uint64 next_generation = 13;
+  optional uint64 expected_count = 14;
+  mycel.common.v1.DomainRevision work_revision = 15;
+  google.protobuf.Timestamp create_time = 16;
+  google.protobuf.Timestamp update_time = 17;
+}
+
+// DerivedSourceValue carries one authorized value from a fixed source snapshot.
+// The daemon must not place value contents in tokens, errors, diagnostics or
+// logs. bytes_value is used only when the source cannot be represented as a
+// protobuf Value.
+message DerivedSourceValue {
+  mycel.common.v1.DataRef ref = 1;
+  mycel.common.v1.DomainRevision revision = 2;
+  bytes fingerprint = 3;
+  string media_type = 4;
+
+  oneof value {
+    google.protobuf.Value structured_value = 5;
+    bytes bytes_value = 6;
+  }
+}
+
+// DerivedSourceSnapshot is one authorization-scoped, fixed-revision source
+// view. source_snapshot_token is opaque publication evidence; it contains no
+// source value and must not be parsed, compared, ordered or logged.
+message DerivedSourceSnapshot {
+  DerivedDataWork work = 1;
+  repeated DerivedSourceValue values = 2;
+  bytes source_snapshot_token = 3;
+  google.protobuf.Timestamp expire_time = 4;
+  EmbeddingReadEvidence read_evidence = 5;
+}
+
+message ListDerivedDataWorkRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  repeated DerivedDataGenerationMode generation_mode = 3;
+  repeated mycel.common.v1.Freshness freshness = 4;
+  EmbeddingOwner owner = 5;
+  mycel.common.v1.ReadContext read_context = 6;
+  int32 page_size = 7;
+  string page_token = 8;
+}
+
+message ListDerivedDataWorkResponse {
+  repeated DerivedDataWork work = 1;
+  string next_page_token = 2;
+  EmbeddingReadEvidence read_evidence = 3;
+}
+
+message GetDerivedSourceSnapshotRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string work_epoch_id = 2;
+  mycel.common.v1.ReadContext read_context = 3;
+}
+
+message GetDerivedSourceSnapshotResponse {
+  DerivedSourceSnapshot source_snapshot = 1;
+}
+
+// PublishDerivedData publishes an already finalized embedding set against the
+// exact authorized source snapshot. It uses the same authoritative publication
+// transaction as PublishEmbeddingSet.
+message PublishDerivedDataRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string work_epoch_id = 2;
+  string embedding_set_id = 3;
+  EmbeddingSetPrecondition precondition = 4;
+  bytes publication_token = 5;
+  bytes source_snapshot_token = 6;
+  string idempotency_key = 7;
+}
+
+message PublishDerivedDataResponse {
+  EmbeddingSet embedding_set = 1;
+  string superseded_embedding_set_id = 2;
+  mycel.common.v1.DomainRevision committed_revision = 3;
+}
+
+message DerivedDataInvalidationCursor {
+  uint64 sequence = 1;
+  bytes token = 2;
+  google.protobuf.Timestamp expire_time = 3;
+}
+
+// DerivedDataInvalidation contains only identities and revision/freshness
+// evidence. Source values, source fingerprints and raw vectors are excluded.
+message DerivedDataInvalidation {
+  string work_epoch_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  EmbeddingOwner owner = 3;
+  string embedding_definition_version_id = 4;
+  string previous_embedding_set_id = 5;
+  repeated mycel.common.v1.DataRef changed_sources = 6;
+  mycel.common.v1.Freshness freshness = 7;
+  mycel.common.v1.DomainRevision revision = 8;
+  string reason = 9;
+  google.protobuf.Timestamp invalidate_time = 10;
+}
+
+message SubscribeDerivedDataInvalidationsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  DerivedDataInvalidationCursor cursor = 2;
+  string embedding_definition_version_id = 3;
+  EmbeddingOwner owner = 4;
+}
+
+message SubscribeDerivedDataInvalidationsResponse {
+  DerivedDataInvalidation invalidation = 1;
+  DerivedDataInvalidationCursor cursor = 2;
+}
