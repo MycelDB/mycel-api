@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "google/protobuf/duration.proto";
+import "mycel/common/v1/revision.proto";
+
+// FreshnessPolicy controls whether stale but otherwise valid derived data may
+// participate. INVALID data is never eligible.
+enum FreshnessPolicy {
+  FRESHNESS_POLICY_UNSPECIFIED = 0;
+  FRESHNESS_POLICY_CURRENT_ONLY = 1;
+  FRESHNESS_POLICY_ALLOW_STALE = 2;
+}
+
+// IndexCoveragePolicy is independent of accuracy. SNAPSHOT_COMPLETE never
+// silently degrades to INDEX_ONLY.
+enum IndexCoveragePolicy {
+  INDEX_COVERAGE_POLICY_UNSPECIFIED = 0;
+  INDEX_COVERAGE_POLICY_INDEX_ONLY = 1;
+  INDEX_COVERAGE_POLICY_SNAPSHOT_COMPLETE = 2;
+  INDEX_COVERAGE_POLICY_WAIT_FOR_INDEX = 3;
+}
+
+// AccuracyPolicy controls exact versus approximate candidate discovery.
+// Phase 5 implements exact vector retrieval; unsupported approximate requests
+// fail explicitly rather than silently changing policy.
+enum AccuracyPolicy {
+  ACCURACY_POLICY_UNSPECIFIED = 0;
+  ACCURACY_POLICY_EXACT = 1;
+  ACCURACY_POLICY_APPROXIMATE = 2;
+  ACCURACY_POLICY_AUTO = 3;
+}
+
+// PartialResultPolicy must explicitly permit an incomplete successful result.
+// Partial results never claim SNAPSHOT_COMPLETE coverage.
+enum PartialResultPolicy {
+  PARTIAL_RESULT_POLICY_UNSPECIFIED = 0;
+  PARTIAL_RESULT_POLICY_DISALLOW = 1;
+  PARTIAL_RESULT_POLICY_ALLOW = 2;
+}
+
+// VectorMetric identifies the immutable scoring contract used by an index and
+// its compatible embedding type.
+enum VectorMetric {
+  VECTOR_METRIC_UNSPECIFIED = 0;
+  VECTOR_METRIC_COSINE = 1;
+  VECTOR_METRIC_INNER_PRODUCT = 2;
+  VECTOR_METRIC_SQUARED_L2 = 3;
+}
+
+// MetricOrientation describes the raw metric evidence. Public relevance score
+// is always higher-is-better even when the raw metric is a distance.
+enum MetricOrientation {
+  METRIC_ORIENTATION_UNSPECIFIED = 0;
+  METRIC_ORIENTATION_HIGHER_IS_BETTER = 1;
+  METRIC_ORIENTATION_LOWER_IS_BETTER = 2;
+}
+
+// RetrievalFallback identifies the bounded path used to satisfy coverage.
+enum RetrievalFallback {
+  RETRIEVAL_FALLBACK_UNSPECIFIED = 0;
+  RETRIEVAL_FALLBACK_NONE = 1;
+  RETRIEVAL_FALLBACK_PENDING_EXACT_SCAN = 2;
+  RETRIEVAL_FALLBACK_FULL_EXACT_SCAN = 3;
+  RETRIEVAL_FALLBACK_AUTHORIZED_EXACT_SCAN = 4;
+}
+
+// RetrievalAccessPathKind identifies one independently evidenced access path.
+enum RetrievalAccessPathKind {
+  RETRIEVAL_ACCESS_PATH_KIND_UNSPECIFIED = 0;
+  RETRIEVAL_ACCESS_PATH_KIND_VECTOR = 1;
+  RETRIEVAL_ACCESS_PATH_KIND_LEXICAL = 2;
+  RETRIEVAL_ACCESS_PATH_KIND_GRAPH = 3;
+}
+
+// CoverageBudget contains caller-lowered ceilings. Omitted fields use server
+// and policy defaults. Callers cannot raise an authorized server ceiling.
+message CoverageBudget {
+  optional uint64 maximum_pending_revision_span = 1;
+  optional uint64 maximum_pending_exact_vectors = 2;
+  optional uint64 maximum_full_fallback_population = 3;
+  optional uint64 maximum_authoritative_vector_bytes = 4;
+  optional uint64 maximum_working_memory_bytes = 5;
+  google.protobuf.Duration maximum_wait = 6;
+}
+
+// RetrievalPolicy keeps freshness, coverage, accuracy and partial-result
+// choices independent.
+message RetrievalPolicy {
+  FreshnessPolicy freshness = 1;
+  IndexCoveragePolicy coverage = 2;
+  AccuracyPolicy accuracy = 3;
+  PartialResultPolicy partial_results = 4;
+  CoverageBudget coverage_budget = 5;
+}
+
+// RetrievalPathEvidence reports one path's independent physical coverage.
+// Inapplicable index fields remain absent/default for direct fallback.
+message RetrievalPathEvidence {
+  string path_id = 1;
+  RetrievalAccessPathKind kind = 2;
+  string index_id = 3;
+  string index_version_id = 4;
+  string index_generation_id = 5;
+  DomainRevision base_revision = 6;
+  DomainRevision searchable_revision = 7;
+  DomainRevision durable_revision = 8;
+  DomainRevision statistics_revision = 9;
+  RetrievalFallback fallback = 10;
+  uint64 missing_derived_data = 11;
+  uint64 outstanding_work = 12;
+  bool partial = 13;
+  bool truncated = 14;
+}
+
+// RetrievalReadEvidence binds a response to one data snapshot and current
+// security context. authorization_revision is opaque and not client-orderable.
+message RetrievalReadEvidence {
+  DomainRevision requested_revision = 1;
+  DomainRevision served_revision = 2;
+  DomainRevision visible_revision = 3;
+  bytes authorization_revision = 4;
+  string security_population_id = 5;
+  string security_population_version_id = 6;
+  RetrievalPolicy requested_policy = 7;
+  RetrievalPolicy achieved_policy = 8;
+  repeated RetrievalPathEvidence access_paths = 9;
+  bool partial = 10;
+  bool truncated = 11;
+}
+
+// RetrievalExecutionStatistics is bounded operational evidence. It must not
+// disclose unauthorized population counts, query text or raw vectors.
+message RetrievalExecutionStatistics {
+  uint64 candidates_examined = 1;
+  uint64 vectors_scored = 2;
+  uint64 authoritative_vector_bytes_read = 3;
+  uint64 pending_revisions_processed = 4;
+  uint64 retained_memory_bytes = 5;
+  google.protobuf.Duration elapsed = 6;
+}

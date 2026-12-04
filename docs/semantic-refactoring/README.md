@@ -3,9 +3,11 @@
 These machine-readable artifacts freeze the public contract direction accepted by
 MycelDB Technical Design Baseline 2.0. They combine executable target goldens
 with the active Phase 2 common revision, compatibility, operation and error
-contracts and the active Phase 3 schema, embedding/analyzer catalog and managed
-inference management contracts. Later-phase target services remain planning
-goldens until their owning protobuf tranche lands.
+contracts, the active Phase 3 schema/catalog/inference contracts, the Phase 4
+embedding-set and derived-data contracts, and the Phase 5 index, exact-vector
+retrieval, policy/evidence and retrieval-maintenance contracts. Later-phase
+target services and retrieval variants remain planning goldens until their
+owning protobuf tranche lands.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -33,5 +35,9 @@ credentials remain write-only, versioned resources expose exact dependency
 fingerprints, and retirement/deletion uses the common operation envelope.
 Inference price definitions are immutable catalog versions bound to exact
 capability versions; attempts expose only the pinned price-version identity and
-integer reserved/charged cost evidence. Protobuf field numbers and file decomposition remain implementation details until
-the owning API tranche.
+integer reserved/charged cost evidence. Phase 5 exposes exact Float32 query
+vectors only as little-endian bytes, keeps freshness/coverage/accuracy/partial
+policies independent, reports per-path revisions without collapsing evidence,
+and leaves lexical, composed and Search Profile retrieval unadvertised until
+their owning phases. Protobuf field numbers and file decomposition remain
+implementation details until the owning API tranche.

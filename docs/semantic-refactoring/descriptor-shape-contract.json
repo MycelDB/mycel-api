@@ -54,7 +54,7 @@
     "oneof": "query_input",
     "members": ["text", "typed_vector"],
     "precedence_rule_forbidden": true,
-    "typed_vector_requires": ["embedding_type_id", "values"]
+    "typed_vector_requires": ["embedding_type_id", "vector_float32_le"]
   },
   "pagination_binding": [
     "request_digest",

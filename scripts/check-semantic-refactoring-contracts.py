@@ -536,6 +536,182 @@ def validate_phase4_proto_shapes() -> None:
             raise AssertionError(f"access.proto is missing Phase 4 capability {capability}")
 
 
+def validate_phase5_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    mapped = {item["service"]: item for item in mapping["services"]}
+
+    for service_name in ("AdminIndexService", "AdminRetrievalMaintenanceService"):
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["idempotency"] == "operation_identity" and not re.search(
+                r"\bstring\s+operation_id\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing operation_id")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    retrieval_relative = mapped["RetrievalService"]["proto_file"]
+    require_proto_service_rpcs(
+        retrieval_relative,
+        "RetrievalService",
+        ["ExecuteRetrieval", "ExplainRetrieval"],
+    )
+    retrieval_text = proto_text(retrieval_relative)
+    for message in (
+        "ExecuteRetrievalRequest",
+        "ExecuteRetrievalResponse",
+        "ExplainRetrievalRequest",
+        "ExplainRetrievalResponse",
+    ):
+        if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
+            raise AssertionError(f"{retrieval_relative}: missing message {message}")
+    for deferred_rpc in ("ExecuteSearchProfile", "ExplainSearchProfile"):
+        if re.search(rf"\brpc\s+{deferred_rpc}\s*\(", retrieval_text):
+            raise AssertionError(f"{retrieval_relative}: {deferred_rpc} must not be advertised in Phase 5")
+
+    vector_input = re.search(
+        r"message\s+VectorQueryInput\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
+    )
+    if vector_input is None or "oneof query_input" not in vector_input.group("body"):
+        raise AssertionError("retrieval.proto: VectorQueryInput must use query_input oneof")
+    for branch in ("text", "typed_vector"):
+        if re.search(rf"\b{branch}\s*=\s*\d+\s*;", vector_input.group("body")) is None:
+            raise AssertionError(f"retrieval.proto: VectorQueryInput is missing {branch}")
+
+    retrieval_spec = re.search(
+        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
+    )
+    if retrieval_spec is None or "oneof retrieval" not in retrieval_spec.group("body"):
+        raise AssertionError("retrieval.proto: RetrievalSpec must use a retrieval oneof")
+    if re.search(r"\bVectorRetrievalSpec\s+vector\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
+        raise AssertionError("retrieval.proto: Phase 5 RetrievalSpec must expose vector retrieval")
+    for deferred in ("lexical", "composed", "hybrid", "search_profile"):
+        if re.search(rf"\b{deferred}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
+            raise AssertionError(f"retrieval.proto: deferred {deferred} retrieval is advertised early")
+
+    require_proto_fields(
+        "mycel/client/v1/retrieval.proto",
+        "TypedQueryVector",
+        {"embedding_type_id": "string", "vector_float32_le": "bytes"},
+    )
+    require_proto_fields(
+        "mycel/client/v1/retrieval.proto",
+        "RetrievalResult",
+        {"score": "double", "rank": "uint32"},
+    )
+    if re.search(r"\b(?:repeated\s+)?(?:float|double)\s+(?:values?|components?|vector)\b", retrieval_text):
+        raise AssertionError("retrieval.proto: raw query vectors must use exact Float32 bytes")
+
+    require_proto_fields(
+        "mycel/admin/v1/index.proto",
+        "IndexVersion",
+        {
+            "index_version_id": "string",
+            "structural_fingerprint": "bytes",
+            "lifecycle": "IndexVersionLifecycle",
+            "activation_revision": "mycel.common.v1.DomainRevision",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/index.proto",
+        "IndexGeneration",
+        {
+            "index_generation_id": "string",
+            "index_version_id": "string",
+            "build_revision": "mycel.common.v1.DomainRevision",
+            "applied_revision": "mycel.common.v1.DomainRevision",
+            "durable_revision": "mycel.common.v1.DomainRevision",
+            "entry_count": "uint64",
+            "storage_bytes": "uint64",
+            "manifest_digest": "bytes",
+        },
+    )
+    index_text = proto_text("mycel/admin/v1/index.proto")
+    for forbidden_field in ("file_path", "segment_id", "slot", "offset", "physical_location"):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", index_text):
+            raise AssertionError(f"index.proto: public physical field {forbidden_field} is forbidden")
+
+    common_retrieval = proto_text("mycel/common/v1/retrieval.proto")
+    for enum_name in (
+        "FreshnessPolicy",
+        "IndexCoveragePolicy",
+        "AccuracyPolicy",
+        "PartialResultPolicy",
+        "RetrievalFallback",
+    ):
+        if re.search(rf"enum\s+{enum_name}\s*\{{", common_retrieval) is None:
+            raise AssertionError(f"common retrieval.proto is missing {enum_name}")
+    require_proto_fields(
+        "mycel/common/v1/retrieval.proto",
+        "RetrievalReadEvidence",
+        {
+            "requested_revision": "DomainRevision",
+            "served_revision": "DomainRevision",
+            "visible_revision": "DomainRevision",
+            "authorization_revision": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/common/v1/retrieval.proto",
+        "RetrievalPathEvidence",
+        {
+            "base_revision": "DomainRevision",
+            "searchable_revision": "DomainRevision",
+            "durable_revision": "DomainRevision",
+            "statistics_revision": "DomainRevision",
+        },
+    )
+
+    error_text = proto_text("mycel/common/v1/error.proto")
+    for field in ("retrieval", "limit", "inference"):
+        if re.search(rf"\b[a-zA-Z0-9_.]+\s+{field}\s*=\s*\d+\s*;", error_text) is None:
+            raise AssertionError(f"error.proto: MycelErrorDetail is missing typed {field} evidence")
+
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "INDEX_READ",
+        "INDEX_MANAGE",
+        "RETRIEVAL_EXECUTE",
+        "RETRIEVAL_EXPLAIN",
+        "RETRIEVAL_MAINTENANCE_READ",
+        "RETRIEVAL_MAINTENANCE_MANAGE",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 5 capability {capability}")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -682,6 +858,7 @@ def main() -> None:
     validate_phase2_proto_shapes()
     validate_phase3_proto_shapes()
     validate_phase4_proto_shapes()
+    validate_phase5_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()

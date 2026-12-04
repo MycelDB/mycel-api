@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "mycel/admin/v1/index.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/revision.proto";
+
+// AdminRetrievalMaintenanceService distinguishes replicated logical intent from
+// node-local index/vector maintenance progress.
+service AdminRetrievalMaintenanceService {
+  rpc InspectRetrievalMaintenance(InspectRetrievalMaintenanceRequest) returns (InspectRetrievalMaintenanceResponse);
+  rpc ValidateRetrievalMaintenance(ValidateRetrievalMaintenanceRequest) returns (ValidateRetrievalMaintenanceResponse);
+  rpc StartRetrievalRebuild(StartRetrievalRebuildRequest) returns (StartRetrievalRebuildResponse);
+  rpc StartRetrievalCompaction(StartRetrievalCompactionRequest) returns (StartRetrievalCompactionResponse);
+  rpc StartManagedEmbeddingGeneration(StartManagedEmbeddingGenerationRequest) returns (StartManagedEmbeddingGenerationResponse);
+  rpc StartEmbeddingBackfill(StartEmbeddingBackfillRequest) returns (StartEmbeddingBackfillResponse);
+  rpc StartRetrievalReconciliation(StartRetrievalReconciliationRequest) returns (StartRetrievalReconciliationResponse);
+  rpc RetryRetrievalMaintenanceOperation(RetryRetrievalMaintenanceOperationRequest) returns (RetryRetrievalMaintenanceOperationResponse);
+  rpc GetRetrievalMaintenanceOperation(GetRetrievalMaintenanceOperationRequest) returns (GetRetrievalMaintenanceOperationResponse);
+  rpc ListRetrievalMaintenanceOperations(ListRetrievalMaintenanceOperationsRequest) returns (ListRetrievalMaintenanceOperationsResponse);
+  rpc WatchRetrievalMaintenanceOperation(WatchRetrievalMaintenanceOperationRequest) returns (stream WatchRetrievalMaintenanceOperationResponse);
+  rpc CancelRetrievalMaintenanceOperation(CancelRetrievalMaintenanceOperationRequest) returns (CancelRetrievalMaintenanceOperationResponse);
+}
+
+enum RetrievalMaintenanceKind {
+  RETRIEVAL_MAINTENANCE_KIND_UNSPECIFIED = 0;
+  RETRIEVAL_MAINTENANCE_KIND_INDEX_BUILD = 1;
+  RETRIEVAL_MAINTENANCE_KIND_INDEX_CATCH_UP = 2;
+  RETRIEVAL_MAINTENANCE_KIND_INDEX_VALIDATE = 3;
+  RETRIEVAL_MAINTENANCE_KIND_INDEX_REBUILD = 4;
+  RETRIEVAL_MAINTENANCE_KIND_INDEX_COMPACTION = 5;
+  RETRIEVAL_MAINTENANCE_KIND_VECTOR_COMPACTION = 6;
+  RETRIEVAL_MAINTENANCE_KIND_MANAGED_GENERATION = 7;
+  RETRIEVAL_MAINTENANCE_KIND_EMBEDDING_BACKFILL = 8;
+  RETRIEVAL_MAINTENANCE_KIND_RECONCILIATION = 9;
+}
+
+message RetrievalMaintenanceTarget {
+  string index_id = 1;
+  string index_version_id = 2;
+  string index_generation_id = 3;
+  string partition_key = 4;
+  uint64 node_id = 5;
+  string embedding_definition_version_id = 6;
+}
+
+message RetrievalMaintenanceStatus {
+  RetrievalMaintenanceTarget target = 1;
+  repeated IndexGeneration generations = 2;
+  mycel.common.v1.DomainRevision visible_revision = 3;
+  mycel.common.v1.DomainRevision desired_revision = 4;
+  uint64 outstanding_work = 5;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 6;
+}
+
+message InspectRetrievalMaintenanceRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalMaintenanceTarget target = 2;
+}
+
+message InspectRetrievalMaintenanceResponse {
+  RetrievalMaintenanceStatus status = 1;
+}
+
+message ValidateRetrievalMaintenanceRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalMaintenanceTarget target = 2;
+}
+
+message ValidateRetrievalMaintenanceResponse {
+  bool valid = 1;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 2;
+  mycel.common.v1.DomainRevision validated_revision = 3;
+}
+
+message StartRetrievalRebuildRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalMaintenanceTarget target = 2;
+  string idempotency_key = 3;
+}
+
+message StartRetrievalRebuildResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message StartRetrievalCompactionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalMaintenanceTarget target = 2;
+  string idempotency_key = 3;
+}
+
+message StartRetrievalCompactionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message StartManagedEmbeddingGenerationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  string idempotency_key = 3;
+}
+
+message StartManagedEmbeddingGenerationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message StartEmbeddingBackfillRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  string idempotency_key = 3;
+}
+
+message StartEmbeddingBackfillResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message StartRetrievalReconciliationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalMaintenanceTarget target = 2;
+  string idempotency_key = 3;
+}
+
+message StartRetrievalReconciliationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message RetryRetrievalMaintenanceOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+}
+
+message RetryRetrievalMaintenanceOperationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message GetRetrievalMaintenanceOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+}
+
+message GetRetrievalMaintenanceOperationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListRetrievalMaintenanceOperationsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  repeated RetrievalMaintenanceKind kind = 2;
+  repeated mycel.common.v1.OperationState state = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListRetrievalMaintenanceOperationsResponse {
+  repeated mycel.common.v1.LongRunningOperation operations = 1;
+  string next_page_token = 2;
+}
+
+message WatchRetrievalMaintenanceOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+  mycel.common.v1.OperationWatchCursor cursor = 3;
+}
+
+message WatchRetrievalMaintenanceOperationResponse {
+  uint64 event_sequence = 1;
+  mycel.common.v1.LongRunningOperation operation = 2;
+  mycel.common.v1.OperationWatchCursor cursor = 3;
+}
+
+message CancelRetrievalMaintenanceOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+}
+
+message CancelRetrievalMaintenanceOperationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
