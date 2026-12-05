@@ -56,6 +56,16 @@
     "precedence_rule_forbidden": true,
     "typed_vector_requires": ["embedding_type_id", "vector_float32_le"]
   },
+  "hnsw_construction": {
+    "message": "mycel.admin.v1.HnswConstructionConfiguration",
+    "vector_configuration_field": "hnsw",
+    "immutable_index_version_structure": true,
+    "resolved_defaults_persisted": true,
+    "maximum_connections": {"minimum": 4, "maximum": 64, "default": 16},
+    "construction_effort": {"minimum": 16, "maximum": 4096, "default": 200},
+    "construction_effort_at_least_maximum_connections": true,
+    "runtime_search_effort_excluded": true
+  },
   "pagination_binding": [
     "request_digest",
     "read_context",

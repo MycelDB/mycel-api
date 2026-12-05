@@ -89,11 +89,27 @@ message IndexSecurityPopulationBinding {
   bytes membership_policy_fingerprint = 3;
 }
 
+// HnswConstructionConfiguration is immutable index-version structure. Omitted
+// values are resolved to explicit server defaults before the version's
+// structural fingerprint is computed and returned.
+message HnswConstructionConfiguration {
+  // maximum_connections is HNSW M. The accepted range is 4 through 64 and the
+  // initial default is 16.
+  optional uint32 maximum_connections = 1;
+  // construction_effort is HNSW efConstruction. The accepted range is 16
+  // through 4,096, must be at least maximum_connections and initially defaults
+  // to 200.
+  optional uint32 construction_effort = 2;
+}
+
 message VectorIndexConfiguration {
   string embedding_type_id = 1;
   bytes embedding_type_fingerprint = 2;
   mycel.common.v1.VectorMetric metric = 3;
   repeated IndexAlgorithm permitted_algorithms = 4;
+  // hnsw is present only when INDEX_ALGORITHM_HNSW is permitted. Changing its
+  // resolved values creates a new immutable index version.
+  HnswConstructionConfiguration hnsw = 5;
 }
 
 message Index {

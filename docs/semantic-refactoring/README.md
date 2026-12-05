@@ -5,9 +5,12 @@ MycelDB Technical Design Baseline 2.0. They combine executable target goldens
 with the active Phase 2 common revision, compatibility, operation and error
 contracts, the active Phase 3 schema/catalog/inference contracts, the Phase 4
 embedding-set and derived-data contracts, and the Phase 5 index, exact-vector
-retrieval, policy/evidence and retrieval-maintenance contracts. Later-phase
-target services and retrieval variants remain planning goldens until their
-owning protobuf tranche lands.
+retrieval, policy/evidence and retrieval-maintenance contracts. The
+[`phase-6-api-gap-audit.md`](phase-6-api-gap-audit.md) records which approximate
+vector contracts are already sufficient and the one additive HNSW construction
+configuration required before Phase 6 daemon enablement. Later-phase target
+services and retrieval variants remain planning goldens until their owning
+protobuf tranche lands.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -26,6 +29,9 @@ owning protobuf tranche lands.
   intended gRPC code, retry disposition and typed-detail family.
 - `client-operability-contract.json` fixes compatibility discovery, common
   operation/watch semantics, resource introspection and sensitive-input policy.
+- `phase-6-api-gap-audit.md` freezes the Phase 6 additive-contract verdict and
+  rejects ANN-specific services, coverage policies, physical graph exposure and
+  unbounded caller-controlled search effort.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.

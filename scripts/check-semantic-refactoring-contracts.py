@@ -174,6 +174,27 @@ def validate_descriptor_shape() -> None:
         raise AssertionError("vector query input must be the exclusive text/typed-vector oneof")
     if vector_input.get("precedence_rule_forbidden") is not True:
         raise AssertionError("vector query input must not define precedence")
+
+    hnsw = contract.get("hnsw_construction", {})
+    if hnsw.get("message") != "mycel.admin.v1.HnswConstructionConfiguration":
+        raise AssertionError("HNSW construction configuration must be owned by mycel.admin.v1")
+    if hnsw.get("vector_configuration_field") != "hnsw":
+        raise AssertionError("HNSW construction configuration must attach to vector configuration")
+    if not all(
+        hnsw.get(key) is True
+        for key in (
+            "immutable_index_version_structure",
+            "resolved_defaults_persisted",
+            "construction_effort_at_least_maximum_connections",
+            "runtime_search_effort_excluded",
+        )
+    ):
+        raise AssertionError("HNSW construction invariants changed")
+    if hnsw.get("maximum_connections") != {"minimum": 4, "maximum": 64, "default": 16}:
+        raise AssertionError("HNSW maximum-connections contract changed")
+    if hnsw.get("construction_effort") != {"minimum": 16, "maximum": 4096, "default": 200}:
+        raise AssertionError("HNSW construction-effort contract changed")
+
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
 
@@ -712,6 +733,36 @@ def validate_phase5_proto_shapes() -> None:
             raise AssertionError(f"access.proto is missing Phase 5 capability {capability}")
 
 
+def validate_phase6_proto_shapes() -> None:
+    relative = "mycel/admin/v1/index.proto"
+    text = proto_text(relative)
+    configuration = re.search(
+        r"message\s+HnswConstructionConfiguration\s*\{(?P<body>.*?)\n\}",
+        text,
+        re.DOTALL,
+    )
+    if configuration is None:
+        raise AssertionError(f"{relative}: missing HnswConstructionConfiguration")
+    body = configuration.group("body")
+    for field in ("maximum_connections", "construction_effort"):
+        if re.search(rf"\boptional\s+uint32\s+{field}\s*=\s*\d+\s*;", body) is None:
+            raise AssertionError(f"{relative}: HnswConstructionConfiguration.{field} must be optional uint32")
+    for forbidden in ("search_effort", "ef_search", "file_path", "entry_point", "adjacency"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", body):
+            raise AssertionError(f"{relative}: HNSW construction exposes forbidden field {forbidden}")
+
+    vector_configuration = re.search(
+        r"message\s+VectorIndexConfiguration\s*\{(?P<body>.*?)\n\}",
+        text,
+        re.DOTALL,
+    )
+    if vector_configuration is None or re.search(
+        r"\bHnswConstructionConfiguration\s+hnsw\s*=\s*5\s*;",
+        vector_configuration.group("body"),
+    ) is None:
+        raise AssertionError(f"{relative}: VectorIndexConfiguration.hnsw must use field 5")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -859,6 +910,7 @@ def main() -> None:
     validate_phase3_proto_shapes()
     validate_phase4_proto_shapes()
     validate_phase5_proto_shapes()
+    validate_phase6_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()
