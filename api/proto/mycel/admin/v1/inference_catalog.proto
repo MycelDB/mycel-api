@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/admin/v1/inference.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/inference.proto";
+import "mycel/common/v1/inference_control.proto";
+import "mycel/common/v1/operation.proto";
+
+// AdminInferenceCatalogService owns replacement versioned inference catalog
+// resources and retains legacy catalog RPCs during migration.
+service AdminInferenceCatalogService {
+  rpc CreateInferenceEndpoint(CreateInferenceEndpointRequest) returns (CreateInferenceEndpointResponse);
+  rpc GetInferenceEndpoint(GetInferenceEndpointRequest) returns (GetInferenceEndpointResponse);
+  rpc ListInferenceEndpoints(ListInferenceEndpointsRequest) returns (ListInferenceEndpointsResponse);
+  rpc CreateInferenceModel(CreateInferenceModelRequest) returns (CreateInferenceModelResponse);
+  rpc GetInferenceModel(GetInferenceModelRequest) returns (GetInferenceModelResponse);
+  rpc ListInferenceModels(ListInferenceModelsRequest) returns (ListInferenceModelsResponse);
+  rpc CreateInferenceCapability(CreateInferenceCapabilityRequest) returns (CreateInferenceCapabilityResponse);
+  rpc GetInferenceCapability(GetInferenceCapabilityRequest) returns (GetInferenceCapabilityResponse);
+  rpc ListInferenceCapabilities(ListInferenceCapabilitiesRequest) returns (ListInferenceCapabilitiesResponse);
+  rpc CreateInferencePriceDefinition(CreateInferencePriceDefinitionRequest) returns (CreateInferencePriceDefinitionResponse);
+  rpc GetInferencePriceDefinition(GetInferencePriceDefinitionRequest) returns (GetInferencePriceDefinitionResponse);
+  rpc ListInferencePriceDefinitions(ListInferencePriceDefinitionsRequest) returns (ListInferencePriceDefinitionsResponse);
+  rpc CreateInferenceCatalogVersion(CreateInferenceCatalogVersionRequest) returns (CreateInferenceCatalogVersionResponse);
+  rpc GetInferenceCatalogVersion(GetInferenceCatalogVersionRequest) returns (GetInferenceCatalogVersionResponse);
+  rpc ListInferenceCatalogVersions(ListInferenceCatalogVersionsRequest) returns (ListInferenceCatalogVersionsResponse);
+  rpc ActivateInferenceCatalogVersion(ActivateInferenceCatalogVersionRequest) returns (ActivateInferenceCatalogVersionResponse);
+  rpc RetireInferenceCatalogVersion(RetireInferenceCatalogVersionRequest) returns (RetireInferenceCatalogVersionResponse);
+
+  rpc ApplyInferencePackage(AdminInferenceCatalogServiceApplyInferencePackageRequest) returns (AdminInferenceCatalogServiceApplyInferencePackageResponse);
+  rpc ListInferencePackages(AdminInferenceCatalogServiceListInferencePackagesRequest) returns (AdminInferenceCatalogServiceListInferencePackagesResponse);
+  rpc ListModelEndpoints(AdminInferenceCatalogServiceListModelEndpointsRequest) returns (AdminInferenceCatalogServiceListModelEndpointsResponse);
+  rpc ListModels(AdminInferenceCatalogServiceListModelsRequest) returns (AdminInferenceCatalogServiceListModelsResponse);
+  rpc ListVectorStores(AdminInferenceCatalogServiceListVectorStoresRequest) returns (AdminInferenceCatalogServiceListVectorStoresResponse);
+  rpc ListModelEndpointCapabilities(AdminInferenceCatalogServiceListModelEndpointCapabilitiesRequest) returns (AdminInferenceCatalogServiceListModelEndpointCapabilitiesResponse);
+  rpc SetModelEndpointEnabled(AdminInferenceCatalogServiceSetModelEndpointEnabledRequest) returns (AdminInferenceCatalogServiceSetModelEndpointEnabledResponse);
+  rpc SetVectorStoreEnabled(AdminInferenceCatalogServiceSetVectorStoreEnabledRequest) returns (AdminInferenceCatalogServiceSetVectorStoreEnabledResponse);
+  rpc SetModelEndpointCapabilityEnabled(AdminInferenceCatalogServiceSetModelEndpointCapabilityEnabledRequest) returns (AdminInferenceCatalogServiceSetModelEndpointCapabilityEnabledResponse);
+  rpc DeleteModelEndpoint(AdminInferenceCatalogServiceDeleteModelEndpointRequest) returns (AdminInferenceCatalogServiceDeleteModelEndpointResponse);
+  rpc DeleteModel(AdminInferenceCatalogServiceDeleteModelRequest) returns (AdminInferenceCatalogServiceDeleteModelResponse);
+  rpc DeleteVectorStore(AdminInferenceCatalogServiceDeleteVectorStoreRequest) returns (AdminInferenceCatalogServiceDeleteVectorStoreResponse);
+  rpc DeleteModelEndpointCapability(AdminInferenceCatalogServiceDeleteModelEndpointCapabilityRequest) returns (AdminInferenceCatalogServiceDeleteModelEndpointCapabilityResponse);
+}
+
+enum InferenceCatalogResourceKind {
+  INFERENCE_CATALOG_RESOURCE_KIND_UNSPECIFIED = 0;
+  INFERENCE_CATALOG_RESOURCE_KIND_ENDPOINT = 1;
+  INFERENCE_CATALOG_RESOURCE_KIND_MODEL = 2;
+  INFERENCE_CATALOG_RESOURCE_KIND_CAPABILITY = 3;
+  INFERENCE_CATALOG_RESOURCE_KIND_PRICE_DEFINITION = 4;
+}
+
+message InferenceEndpoint {
+  string inference_endpoint_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+message InferenceCatalogModel {
+  string inference_model_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+message InferenceCapability {
+  string inference_capability_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+// InferencePriceDefinition is a stable logical pricing identity. Immutable
+// versions bind exact capability versions so route failover cannot silently
+// apply pricing from another provider contract.
+message InferencePriceDefinition {
+  string inference_price_definition_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+message InferenceEndpointVersion {
+  string connector_type = 1;
+  string endpoint_url = 2;
+  mycel.common.v1.InferenceNetworkClass network_class = 3;
+  mycel.common.v1.InferencePrivacyClass privacy_class = 4;
+  repeated mycel.common.v1.InferenceCredentialAuthType credential_auth_types = 5;
+  repeated mycel.common.v1.TypedParameterDefinition parameter_definitions = 6;
+  map<string, mycel.common.v1.ParameterValue> resolved_parameters = 7;
+}
+
+message InferenceModelVersion {
+  mycel.common.v1.InferenceModelKind kind = 1;
+  string provider_model_name = 2;
+  repeated string input_modalities = 3;
+  repeated string output_modalities = 4;
+  uint32 context_tokens = 5;
+  uint32 maximum_output_tokens = 6;
+  string embedding_type_id = 7;
+  bytes embedding_type_fingerprint = 8;
+  mycel.common.v1.InferencePreprocessingContract preprocessing_contract = 9;
+  mycel.common.v1.InferenceOutputContract output_contract = 10;
+}
+
+message InferenceCapabilityVersion {
+  string endpoint_version_id = 1;
+  string model_version_id = 2;
+  mycel.common.v1.InferenceOperation operation = 3;
+  bool supports_json_mode = 4;
+  bool supports_tool_calls = 5;
+  mycel.common.v1.InferenceBatchingMode batching_mode = 6;
+  uint32 maximum_batch_items = 7;
+  uint32 maximum_input_tokens = 8;
+  uint32 maximum_output_tokens = 9;
+  repeated mycel.common.v1.TypedParameterDefinition parameter_definitions = 10;
+  map<string, mycel.common.v1.ParameterValue> default_parameters = 11;
+}
+
+// Costs are denominated in integer currency micros. Token rates are per one
+// million tokens and are rounded upward during authoritative accounting.
+message InferencePriceDefinitionVersion {
+  string currency = 1;
+  repeated string capability_version_ids = 2;
+  int64 fixed_request_micros = 3;
+  int64 batch_item_micros = 4;
+  int64 input_micros_per_million_tokens = 5;
+  int64 output_micros_per_million_tokens = 6;
+}
+
+message InferenceCatalogVersion {
+  string inference_catalog_version_id = 1;
+  InferenceCatalogResourceKind resource_kind = 2;
+  string resource_id = 3;
+  uint64 version = 4;
+  mycel.common.v1.ResourceScope scope = 5;
+  oneof contract {
+    InferenceEndpointVersion endpoint = 6;
+    InferenceModelVersion model = 7;
+    InferenceCapabilityVersion capability = 8;
+    InferencePriceDefinitionVersion price_definition = 17;
+  }
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 9;
+  bytes structural_fingerprint = 10;
+  mycel.common.v1.ResourceLifecycle lifecycle = 11;
+  mycel.common.v1.ResourceReadiness readiness = 12;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 13;
+  bytes etag = 14;
+  google.protobuf.Timestamp create_time = 15;
+  google.protobuf.Timestamp update_time = 16;
+}
+
+message CreateInferenceEndpointRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_endpoint_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  InferenceEndpointVersion initial_version = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferenceEndpointResponse {
+  InferenceEndpoint inference_endpoint = 1;
+  InferenceCatalogVersion initial_version = 2;
+}
+
+message GetInferenceEndpointRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_endpoint_id = 2;
+}
+
+message GetInferenceEndpointResponse {
+  InferenceEndpoint inference_endpoint = 1;
+  InferenceCatalogVersion active_version = 2;
+}
+
+message ListInferenceEndpointsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListInferenceEndpointsResponse {
+  repeated InferenceEndpoint inference_endpoints = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferenceModelRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_model_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  InferenceModelVersion initial_version = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferenceModelResponse {
+  InferenceCatalogModel inference_model = 1;
+  InferenceCatalogVersion initial_version = 2;
+}
+
+message GetInferenceModelRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_model_id = 2;
+}
+
+message GetInferenceModelResponse {
+  InferenceCatalogModel inference_model = 1;
+  InferenceCatalogVersion active_version = 2;
+}
+
+message ListInferenceModelsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  mycel.common.v1.InferenceModelKind kind = 4;
+}
+
+message ListInferenceModelsResponse {
+  repeated InferenceCatalogModel inference_models = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferenceCapabilityRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_capability_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  InferenceCapabilityVersion initial_version = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferenceCapabilityResponse {
+  InferenceCapability inference_capability = 1;
+  InferenceCatalogVersion initial_version = 2;
+}
+
+message GetInferenceCapabilityRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_capability_id = 2;
+}
+
+message GetInferenceCapabilityResponse {
+  InferenceCapability inference_capability = 1;
+  InferenceCatalogVersion active_version = 2;
+}
+
+message ListInferenceCapabilitiesRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  mycel.common.v1.InferenceOperation operation = 4;
+}
+
+message ListInferenceCapabilitiesResponse {
+  repeated InferenceCapability inference_capabilities = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferencePriceDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_price_definition_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  InferencePriceDefinitionVersion initial_version = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferencePriceDefinitionResponse {
+  InferencePriceDefinition inference_price_definition = 1;
+  InferenceCatalogVersion initial_version = 2;
+}
+
+message GetInferencePriceDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_price_definition_id = 2;
+}
+
+message GetInferencePriceDefinitionResponse {
+  InferencePriceDefinition inference_price_definition = 1;
+  InferenceCatalogVersion active_version = 2;
+}
+
+message ListInferencePriceDefinitionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListInferencePriceDefinitionsResponse {
+  repeated InferencePriceDefinition inference_price_definitions = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferenceCatalogVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  InferenceCatalogResourceKind resource_kind = 2;
+  string resource_id = 3;
+  string inference_catalog_version_id = 4;
+  oneof contract {
+    InferenceEndpointVersion endpoint = 5;
+    InferenceModelVersion model = 6;
+    InferenceCapabilityVersion capability = 7;
+    InferencePriceDefinitionVersion price_definition = 10;
+  }
+  mycel.common.v1.EtagPrecondition resource_precondition = 8;
+  string idempotency_key = 9;
+}
+
+message CreateInferenceCatalogVersionResponse {
+  InferenceCatalogVersion inference_catalog_version = 1;
+}
+
+message GetInferenceCatalogVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_catalog_version_id = 2;
+}
+
+message GetInferenceCatalogVersionResponse {
+  InferenceCatalogVersion inference_catalog_version = 1;
+}
+
+message ListInferenceCatalogVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  InferenceCatalogResourceKind resource_kind = 2;
+  string resource_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 6;
+}
+
+message ListInferenceCatalogVersionsResponse {
+  repeated InferenceCatalogVersion inference_catalog_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateInferenceCatalogVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_catalog_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateInferenceCatalogVersionResponse {
+  InferenceCatalogVersion inference_catalog_version = 1;
+}
+
+message RetireInferenceCatalogVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_catalog_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireInferenceCatalogVersionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}

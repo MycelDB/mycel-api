@@ -1,0 +1,921 @@
+#!/usr/bin/env python3
+"""Validate semantic refactoring Phase 0 API planning goldens."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTRACT_ROOT = ROOT / "docs" / "semantic-refactoring"
+
+EXPECTED_SERVICES = {
+    "AdminEmbeddingTypeService",
+    "AdminEmbeddingDefinitionService",
+    "AdminAnalyzerService",
+    "AdminIndexService",
+    "AdminSearchProfileService",
+    "AdminInferenceCatalogService",
+    "AdminInferenceProfileService",
+    "AdminInferenceCredentialService",
+    "AdminInferenceAuthorizationService",
+    "AdminInferenceBudgetService",
+    "AdminInferenceAttemptService",
+    "AdminRetrievalMaintenanceService",
+    "AdminRetrievalStorageService",
+    "AdminSchemaService",
+    "EmbeddingService",
+    "DerivedDataService",
+    "RetrievalService",
+    "QueryService",
+}
+ALLOWED_PACKAGES = {"mycel.admin.v1", "mycel.client.v1", "mycel.common.v1"}
+ALLOWED_SCOPES = {"system", "space", "domain"}
+ALLOWED_GRPC_CODES = {
+    "INVALID_ARGUMENT",
+    "PERMISSION_DENIED",
+    "ABORTED",
+    "FAILED_PRECONDITION",
+    "RESOURCE_EXHAUSTED",
+    "DEADLINE_EXCEEDED",
+    "UNAVAILABLE",
+    "DATA_LOSS",
+}
+CAPABILITY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
+REASON_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]*$")
+OPERATION_PATTERN = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+
+
+def load(name: str) -> dict:
+    path = CONTRACT_ROOT / name
+    with path.open(encoding="utf-8") as handle:
+        value = json.load(handle)
+    if not isinstance(value, dict):
+        raise AssertionError(f"{path}: root must be an object")
+    return value
+
+
+def require_unique(values: list[str], label: str) -> None:
+    duplicates = sorted({value for value in values if values.count(value) > 1})
+    if duplicates:
+        raise AssertionError(f"duplicate {label}: {', '.join(duplicates)}")
+
+
+def validate_services() -> None:
+    contract = load("target-api-services.json")
+    if contract.get("schema_version") != 1 or contract.get("design_baseline") != "2.0":
+        raise AssertionError("target API golden must declare schema 1 and design baseline 2.0")
+    if set(contract.get("packages", [])) != ALLOWED_PACKAGES:
+        raise AssertionError("target API packages must be the accepted existing v1 packages")
+
+    services = contract.get("services")
+    if not isinstance(services, list):
+        raise AssertionError("target API services must be an array")
+    names = [service.get("name") for service in services]
+    require_unique(names, "service names")
+    if set(names) != EXPECTED_SERVICES:
+        missing = sorted(EXPECTED_SERVICES - set(names))
+        extra = sorted(set(names) - EXPECTED_SERVICES)
+        raise AssertionError(f"target service set mismatch; missing={missing}, extra={extra}")
+
+    forbidden_prefixes = tuple(contract.get("forbidden_target_prefixes", []))
+    for service in services:
+        name = service.get("name", "")
+        package = service.get("package")
+        phase = service.get("phase")
+        operations = service.get("operations")
+        if package not in ALLOWED_PACKAGES:
+            raise AssertionError(f"{name}: unsupported package {package!r}")
+        if not isinstance(phase, int) or phase < 2 or phase > 11:
+            raise AssertionError(f"{name}: invalid owning phase {phase!r}")
+        if name.startswith(forbidden_prefixes):
+            raise AssertionError(f"{name}: forbidden target service prefix")
+        if not isinstance(operations, list) or not operations:
+            raise AssertionError(f"{name}: operations must be non-empty")
+        require_unique(operations, f"operations for {name}")
+        for operation in operations:
+            if not isinstance(operation, str) or not OPERATION_PATTERN.fullmatch(operation):
+                raise AssertionError(f"{name}: invalid operation {operation!r}")
+
+    common = contract.get("common_contracts")
+    if not isinstance(common, list) or not common:
+        raise AssertionError("common contracts must be non-empty")
+    require_unique(common, "common contracts")
+    for required in {"DomainRevision", "ServerCompatibility", "MycelErrorDetail", "RetryDisposition", "LongRunningOperation"}:
+        if required not in common:
+            raise AssertionError(f"missing common contract {required}")
+
+
+def validate_capabilities() -> None:
+    registry = load("capability-registry.json")
+    capabilities = registry.get("capabilities")
+    if not isinstance(capabilities, list) or not capabilities:
+        raise AssertionError("capability registry must be non-empty")
+    names = [capability.get("name") for capability in capabilities]
+    require_unique(names, "capabilities")
+    name_set = set(names)
+    forbidden_prefixes = tuple(registry.get("forbidden_target_prefixes", []))
+
+    for capability in capabilities:
+        name = capability.get("name", "")
+        scopes = capability.get("scopes")
+        implies = capability.get("implies")
+        if not CAPABILITY_PATTERN.fullmatch(name):
+            raise AssertionError(f"invalid capability name {name!r}")
+        if name.startswith(forbidden_prefixes):
+            raise AssertionError(f"forbidden target capability {name}")
+        if not isinstance(scopes, list) or not scopes or not set(scopes) <= ALLOWED_SCOPES:
+            raise AssertionError(f"{name}: invalid scopes {scopes!r}")
+        require_unique(scopes, f"scopes for {name}")
+        if not isinstance(implies, list):
+            raise AssertionError(f"{name}: implies must be an array")
+        require_unique(implies, f"implications for {name}")
+        for implied in implies:
+            if implied == name or implied not in name_set:
+                raise AssertionError(f"{name}: invalid implication {implied!r}")
+
+
+def validate_descriptor_shape() -> None:
+    contract = load("descriptor-shape-contract.json")
+    package_policy = contract.get("package_policy", {})
+    if package_policy.get("allowed") != ["mycel.admin.v1", "mycel.client.v1", "mycel.common.v1"]:
+        raise AssertionError("descriptor package policy must retain the accepted v1 packages")
+    if package_policy.get("parallel_v2_forbidden") is not True:
+        raise AssertionError("parallel v2 packages must remain forbidden")
+
+    revision = contract.get("domain_revision", {})
+    if revision.get("message") != "mycel.common.v1.DomainRevision":
+        raise AssertionError("DomainRevision must be owned by mycel.common.v1")
+    fields = {item.get("name"): item for item in revision.get("fields", [])}
+    if fields.get("consistency_domain_id", {}).get("type") != "string":
+        raise AssertionError("DomainRevision.consistency_domain_id must be string")
+    revision_field = fields.get("revision", {})
+    if revision_field.get("type") != "uint64" or revision_field.get("sdk_representation") != "opaque_string_safe":
+        raise AssertionError("DomainRevision.revision must be uint64 and string-safe in SDKs")
+    forbidden_raft = set(revision.get("forbidden_data_revision_fields", []))
+    if forbidden_raft != {"min_raft_index", "served_raft_index", "base_raft_index", "raft_index"}:
+        raise AssertionError("data revision contract must forbid public Raft-index aliases")
+
+    evidence = contract.get("retrieval_revision_evidence", {})
+    require_unique(evidence.get("response_fields", []), "retrieval response evidence fields")
+    require_unique(evidence.get("per_access_path_fields", []), "per-path evidence fields")
+    if evidence.get("collapse_across_paths_forbidden") is not True:
+        raise AssertionError("retrieval path evidence must not be collapsed")
+    for required in {"requested_revision", "served_revision", "visible_revision", "authorization_revision"}:
+        if required not in evidence.get("response_fields", []):
+            raise AssertionError(f"retrieval response evidence is missing {required}")
+    for required in {"base_revision", "searchable_revision", "durable_revision", "statistics_revision"}:
+        if required not in evidence.get("per_access_path_fields", []):
+            raise AssertionError(f"per-path evidence is missing {required}")
+
+    vector_input = contract.get("vector_query_input", {})
+    if vector_input.get("oneof") != "query_input" or vector_input.get("members") != ["text", "typed_vector"]:
+        raise AssertionError("vector query input must be the exclusive text/typed-vector oneof")
+    if vector_input.get("precedence_rule_forbidden") is not True:
+        raise AssertionError("vector query input must not define precedence")
+
+    hnsw = contract.get("hnsw_construction", {})
+    if hnsw.get("message") != "mycel.admin.v1.HnswConstructionConfiguration":
+        raise AssertionError("HNSW construction configuration must be owned by mycel.admin.v1")
+    if hnsw.get("vector_configuration_field") != "hnsw":
+        raise AssertionError("HNSW construction configuration must attach to vector configuration")
+    if not all(
+        hnsw.get(key) is True
+        for key in (
+            "immutable_index_version_structure",
+            "resolved_defaults_persisted",
+            "construction_effort_at_least_maximum_connections",
+            "runtime_search_effort_excluded",
+        )
+    ):
+        raise AssertionError("HNSW construction invariants changed")
+    if hnsw.get("maximum_connections") != {"minimum": 4, "maximum": 64, "default": 16}:
+        raise AssertionError("HNSW maximum-connections contract changed")
+    if hnsw.get("construction_effort") != {"minimum": 16, "maximum": 4096, "default": 200}:
+        raise AssertionError("HNSW construction-effort contract changed")
+
+    if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
+        raise AssertionError("target forbidden symbol prefixes changed")
+
+
+def proto_text(relative: str) -> str:
+    return (ROOT / "api" / "proto" / relative).read_text(encoding="utf-8")
+
+
+def require_proto_fields(relative: str, message: str, fields: dict[str, str]) -> None:
+    text = proto_text(relative)
+    match = re.search(rf"message\s+{re.escape(message)}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{relative}: missing message {message}")
+    body = match.group("body")
+    for name, type_name in fields.items():
+        pattern = rf"\b{re.escape(type_name)}\s+{re.escape(name)}\s*=\s*\d+\s*;"
+        if re.search(pattern, body) is None:
+            raise AssertionError(f"{relative}: {message}.{name} must have type {type_name}")
+
+
+def validate_phase2_proto_shapes() -> None:
+    require_proto_fields(
+        "mycel/common/v1/revision.proto",
+        "DomainRevision",
+        {"consistency_domain_id": "string", "revision": "uint64"},
+    )
+    revision_text = proto_text("mycel/common/v1/revision.proto")
+    read_context = re.search(r"message\s+ReadContext\s*\{(?P<body>.*?)\n\}", revision_text, re.DOTALL)
+    if read_context is None or "oneof selector" not in read_context.group("body"):
+        raise AssertionError("ReadContext must use the exclusive selector oneof")
+    for selector in ("latest", "exact_revision", "minimum_revision", "read_only_transaction_id"):
+        if re.search(rf"\b{selector}\s*=\s*\d+\s*;", read_context.group("body")) is None:
+            raise AssertionError(f"ReadContext is missing {selector}")
+
+    require_proto_fields(
+        "mycel/common/v1/compatibility.proto",
+        "ServerCompatibility",
+        {
+            "daemon_build_version": "string",
+            "api_contract_id": "string",
+            "gql_retrieval_extension_version": "string",
+            "planner_resource_policy_version": "string",
+        },
+    )
+    compatibility_text = proto_text("mycel/common/v1/compatibility.proto")
+    if "map<string, string> feature_contract_versions" not in compatibility_text:
+        raise AssertionError("ServerCompatibility.feature_contract_versions must be a string map")
+    if "repeated string enabled_services" not in compatibility_text:
+        raise AssertionError("ServerCompatibility.enabled_services must be repeated string")
+
+    auth_text = proto_text("mycel/common/v1/auth.proto")
+    if "rpc GetServerCompatibility(" not in auth_text:
+        raise AssertionError("AuthService must own GetServerCompatibility")
+
+    operation_text = proto_text("mycel/common/v1/operation.proto")
+    for field in load("client-operability-contract.json")["long_running_operation"]["required_fields"]:
+        if re.search(rf"\b{re.escape(field)}\s*=\s*\d+\s*;", operation_text) is None:
+            raise AssertionError(f"LongRunningOperation is missing {field}")
+
+    error_text = proto_text("mycel/common/v1/error.proto")
+    for disposition in load("error-reason-registry.json")["retry_dispositions"]:
+        symbol = f"RETRY_DISPOSITION_{disposition}"
+        if symbol not in error_text:
+            raise AssertionError(f"RetryDisposition is missing {symbol}")
+
+    derived_text = proto_text("mycel/common/v1/derived.proto")
+    for message in ("DataRef", "SourceSnapshot", "DerivationProvenance", "DependencyEdge", "SourcePrecondition"):
+        if re.search(rf"message\s+{message}\s*\{{", derived_text) is None:
+            raise AssertionError(f"derived.proto is missing {message}")
+    for state in ("MISSING", "CURRENT", "STALE", "INVALID"):
+        if f"FRESHNESS_{state}" not in derived_text:
+            raise AssertionError(f"Freshness is missing {state}")
+
+
+def require_proto_service_rpcs(relative: str, service: str, rpcs: list[str]) -> None:
+    text = proto_text(relative)
+    match = re.search(rf"service\s+{re.escape(service)}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+    if match is None:
+        raise AssertionError(f"{relative}: missing service {service}")
+    body = match.group("body")
+    for rpc in rpcs:
+        pattern = rf"\brpc\s+{re.escape(rpc)}\s*\("
+        if re.search(pattern, body) is None:
+            raise AssertionError(f"{relative}: {service} is missing RPC {rpc}")
+
+
+def validate_phase3_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    phase3_services = {
+        item["name"]: item
+        for item in load("target-api-services.json")["services"]
+        if item.get("phase") == 3
+    }
+    mapped = {item["service"]: item for item in mapping["services"]}
+    for service_name, target in phase3_services.items():
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+        if service_name != "AdminSchemaService" and target.get("operations") != [
+            item["operation"] for item in service["operations"]
+        ]:
+            raise AssertionError(f"{service_name}: target operation order changed")
+
+    require_proto_fields(
+        "mycel/admin/v1/embedding_type.proto",
+        "EmbeddingType",
+        {
+            "embedding_type_id": "string",
+            "space_id": "string",
+            "dimensions": "uint32",
+            "structural_fingerprint": "bytes",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/embedding_type.proto",
+        "EmbeddingTypeUsageClaim",
+        {
+            "usage_claim_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "owner_partition_id": "string",
+            "operation_identity": "string",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/embedding_definition.proto",
+        "EmbeddingDefinitionVersion",
+        {
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "embedding_type_usage_claim_id": "string",
+            "structural_fingerprint": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/analyzer.proto",
+        "AnalyzerVersion",
+        {
+            "analyzer_version_id": "string",
+            "structural_fingerprint": "bytes",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/schema.proto",
+        "SchemaPlan",
+        {
+            "schema_plan_id": "string",
+            "domain_id": "string",
+            "input_fingerprint": "bytes",
+            "structural_fingerprint": "bytes",
+            "applicable": "bool",
+        },
+    )
+
+    credential_text = proto_text("mycel/admin/v1/inference_credential.proto")
+    for response_name in (
+        "CreateInferenceCredentialResponse",
+        "GetInferenceCredentialMetadataResponse",
+        "ListInferenceCredentialsResponse",
+        "RotateInferenceCredentialResponse",
+        "SetInferenceCredentialStatusResponse",
+        "DeleteInferenceCredentialResponse",
+    ):
+        response = re.search(
+            rf"message\s+{response_name}\s*\{{(?P<body>.*?)\n\}}",
+            credential_text,
+            re.DOTALL,
+        )
+        if response is None:
+            raise AssertionError(f"inference_credential.proto: missing {response_name}")
+        if re.search(r"\b(secret_value|ciphertext|encrypted_secret)\b", response.group("body"), re.IGNORECASE):
+            raise AssertionError(f"{response_name}: credential responses must not expose secret material")
+
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "EMBEDDING_TYPE_READ",
+        "EMBEDDING_TYPE_MANAGE",
+        "EMBEDDING_DEFINITION_READ",
+        "EMBEDDING_DEFINITION_MANAGE",
+        "ANALYZER_READ",
+        "ANALYZER_MANAGE",
+        "SCHEMA_READ",
+        "SCHEMA_MANAGE",
+        "INFERENCE_AUTHORIZATION_READ",
+        "INFERENCE_AUTHORIZATION_MANAGE",
+        "INFERENCE_BUDGET_READ",
+        "INFERENCE_BUDGET_MANAGE",
+        "INFERENCE_ATTEMPT_READ",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 3 capability {capability}")
+
+    for relative in (
+        "mycel/admin/v1/embedding_type.proto",
+        "mycel/admin/v1/embedding_definition.proto",
+        "mycel/admin/v1/analyzer.proto",
+        "mycel/admin/v1/inference_catalog.proto",
+        "mycel/admin/v1/inference_profile.proto",
+        "mycel/admin/v1/inference_credential.proto",
+        "mycel/admin/v1/inference_authorization.proto",
+        "mycel/admin/v1/inference_budget.proto",
+        "mycel/admin/v1/inference_attempt.proto",
+    ):
+        text = proto_text(relative)
+        if re.search(r"\b(?:service|message|enum)\s+IntelligenceAccess", text):
+            raise AssertionError(f"{relative}: target IntelligenceAccess symbols are forbidden")
+
+
+def validate_phase4_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    phase4_services = {
+        item["name"]: item
+        for item in load("target-api-services.json")["services"]
+        if item.get("phase") == 4
+    }
+    mapped = {item["service"]: item for item in mapping["services"]}
+    for service_name, target in phase4_services.items():
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        if target.get("operations") != [item["operation"] for item in service["operations"]]:
+            raise AssertionError(f"{service_name}: target operation order changed")
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingSet",
+        {
+            "embedding_set_id": "string",
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "generation": "uint64",
+            "revision_token": "bytes",
+            "publication_token": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingVectorInput",
+        {
+            "embedding_id": "string",
+            "instance_key": "string",
+            "vector_float32_le": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/embedding.proto",
+        "EmbeddingBatchProgress",
+        {
+            "batch_id": "string",
+            "content_digest": "bytes",
+            "committed_revision": "mycel.common.v1.DomainRevision",
+            "committed_vector_count": "uint64",
+            "committed_vector_bytes": "uint64",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/derived_data.proto",
+        "DerivedDataWork",
+        {
+            "work_epoch_id": "string",
+            "embedding_definition_version_id": "string",
+            "embedding_type_id": "string",
+            "embedding_type_fingerprint": "bytes",
+            "next_generation": "uint64",
+        },
+    )
+    require_proto_fields(
+        "mycel/client/v1/derived_data.proto",
+        "DerivedSourceSnapshot",
+        {
+            "source_snapshot_token": "bytes",
+        },
+    )
+
+    embedding_text = proto_text("mycel/client/v1/embedding.proto")
+    if re.search(r"\b(?:float|double)\s+(?:values?|components?|vector)\b", embedding_text):
+        raise AssertionError("embedding.proto: authoritative vectors must use exact Float32 bytes")
+    for forbidden_field in ("segment_id", "slot", "physical_location", "file_path", "offset"):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", embedding_text):
+            raise AssertionError(f"embedding.proto: public physical field {forbidden_field} is forbidden")
+
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "EMBEDDING_SET_READ",
+        "EMBEDDING_SET_WRITE",
+        "EMBEDDING_SET_DELETE",
+        "DERIVED_DATA_READ",
+        "DERIVED_DATA_PUBLISH",
+        "DERIVED_DATA_SUBSCRIBE",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 4 capability {capability}")
+
+
+def validate_phase5_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    mapped = {item["service"]: item for item in mapping["services"]}
+
+    for service_name in ("AdminIndexService", "AdminRetrievalMaintenanceService"):
+        service = mapped[service_name]
+        relative = service["proto_file"]
+        require_proto_service_rpcs(
+            relative,
+            service_name,
+            [item["rpc"] for item in service["operations"]],
+        )
+        text = proto_text(relative)
+        for operation in service["operations"]:
+            for message in (operation["request"], operation["response"]):
+                if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                    raise AssertionError(f"{relative}: missing message {message}")
+            request = re.search(
+                rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            response = re.search(
+                rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}",
+                text,
+                re.DOTALL,
+            )
+            if request is None or response is None:
+                raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+            if operation["idempotency"] == "idempotency_key" and not re.search(
+                r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+            if operation["idempotency"] == "operation_identity" and not re.search(
+                r"\bstring\s+operation_id\s*=\s*\d+\s*;", request.group("body")
+            ):
+                raise AssertionError(f"{relative}: {operation['request']} is missing operation_id")
+            if operation["pagination"]:
+                if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+                if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                    raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+                if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                    raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    retrieval_relative = mapped["RetrievalService"]["proto_file"]
+    require_proto_service_rpcs(
+        retrieval_relative,
+        "RetrievalService",
+        ["ExecuteRetrieval", "ExplainRetrieval"],
+    )
+    retrieval_text = proto_text(retrieval_relative)
+    for message in (
+        "ExecuteRetrievalRequest",
+        "ExecuteRetrievalResponse",
+        "ExplainRetrievalRequest",
+        "ExplainRetrievalResponse",
+    ):
+        if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
+            raise AssertionError(f"{retrieval_relative}: missing message {message}")
+    for deferred_rpc in ("ExecuteSearchProfile", "ExplainSearchProfile"):
+        if re.search(rf"\brpc\s+{deferred_rpc}\s*\(", retrieval_text):
+            raise AssertionError(f"{retrieval_relative}: {deferred_rpc} must not be advertised in Phase 5")
+
+    vector_input = re.search(
+        r"message\s+VectorQueryInput\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
+    )
+    if vector_input is None or "oneof query_input" not in vector_input.group("body"):
+        raise AssertionError("retrieval.proto: VectorQueryInput must use query_input oneof")
+    for branch in ("text", "typed_vector"):
+        if re.search(rf"\b{branch}\s*=\s*\d+\s*;", vector_input.group("body")) is None:
+            raise AssertionError(f"retrieval.proto: VectorQueryInput is missing {branch}")
+
+    retrieval_spec = re.search(
+        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
+    )
+    if retrieval_spec is None or "oneof retrieval" not in retrieval_spec.group("body"):
+        raise AssertionError("retrieval.proto: RetrievalSpec must use a retrieval oneof")
+    if re.search(r"\bVectorRetrievalSpec\s+vector\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
+        raise AssertionError("retrieval.proto: Phase 5 RetrievalSpec must expose vector retrieval")
+    for deferred in ("lexical", "composed", "hybrid", "search_profile"):
+        if re.search(rf"\b{deferred}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
+            raise AssertionError(f"retrieval.proto: deferred {deferred} retrieval is advertised early")
+
+    require_proto_fields(
+        "mycel/client/v1/retrieval.proto",
+        "TypedQueryVector",
+        {"embedding_type_id": "string", "vector_float32_le": "bytes"},
+    )
+    require_proto_fields(
+        "mycel/client/v1/retrieval.proto",
+        "RetrievalResult",
+        {"score": "double", "rank": "uint32"},
+    )
+    if re.search(r"\b(?:repeated\s+)?(?:float|double)\s+(?:values?|components?|vector)\b", retrieval_text):
+        raise AssertionError("retrieval.proto: raw query vectors must use exact Float32 bytes")
+
+    require_proto_fields(
+        "mycel/admin/v1/index.proto",
+        "IndexVersion",
+        {
+            "index_version_id": "string",
+            "structural_fingerprint": "bytes",
+            "lifecycle": "IndexVersionLifecycle",
+            "activation_revision": "mycel.common.v1.DomainRevision",
+            "etag": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/admin/v1/index.proto",
+        "IndexGeneration",
+        {
+            "index_generation_id": "string",
+            "index_version_id": "string",
+            "build_revision": "mycel.common.v1.DomainRevision",
+            "applied_revision": "mycel.common.v1.DomainRevision",
+            "durable_revision": "mycel.common.v1.DomainRevision",
+            "entry_count": "uint64",
+            "storage_bytes": "uint64",
+            "manifest_digest": "bytes",
+        },
+    )
+    index_text = proto_text("mycel/admin/v1/index.proto")
+    for forbidden_field in ("file_path", "segment_id", "slot", "offset", "physical_location"):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", index_text):
+            raise AssertionError(f"index.proto: public physical field {forbidden_field} is forbidden")
+
+    common_retrieval = proto_text("mycel/common/v1/retrieval.proto")
+    for enum_name in (
+        "FreshnessPolicy",
+        "IndexCoveragePolicy",
+        "AccuracyPolicy",
+        "PartialResultPolicy",
+        "RetrievalFallback",
+    ):
+        if re.search(rf"enum\s+{enum_name}\s*\{{", common_retrieval) is None:
+            raise AssertionError(f"common retrieval.proto is missing {enum_name}")
+    require_proto_fields(
+        "mycel/common/v1/retrieval.proto",
+        "RetrievalReadEvidence",
+        {
+            "requested_revision": "DomainRevision",
+            "served_revision": "DomainRevision",
+            "visible_revision": "DomainRevision",
+            "authorization_revision": "bytes",
+        },
+    )
+    require_proto_fields(
+        "mycel/common/v1/retrieval.proto",
+        "RetrievalPathEvidence",
+        {
+            "base_revision": "DomainRevision",
+            "searchable_revision": "DomainRevision",
+            "durable_revision": "DomainRevision",
+            "statistics_revision": "DomainRevision",
+        },
+    )
+
+    error_text = proto_text("mycel/common/v1/error.proto")
+    for field in ("retrieval", "limit", "inference"):
+        if re.search(rf"\b[a-zA-Z0-9_.]+\s+{field}\s*=\s*\d+\s*;", error_text) is None:
+            raise AssertionError(f"error.proto: MycelErrorDetail is missing typed {field} evidence")
+
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in (
+        "INDEX_READ",
+        "INDEX_MANAGE",
+        "RETRIEVAL_EXECUTE",
+        "RETRIEVAL_EXPLAIN",
+        "RETRIEVAL_MAINTENANCE_READ",
+        "RETRIEVAL_MAINTENANCE_MANAGE",
+    ):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 5 capability {capability}")
+
+
+def validate_phase6_proto_shapes() -> None:
+    relative = "mycel/admin/v1/index.proto"
+    text = proto_text(relative)
+    configuration = re.search(
+        r"message\s+HnswConstructionConfiguration\s*\{(?P<body>.*?)\n\}",
+        text,
+        re.DOTALL,
+    )
+    if configuration is None:
+        raise AssertionError(f"{relative}: missing HnswConstructionConfiguration")
+    body = configuration.group("body")
+    for field in ("maximum_connections", "construction_effort"):
+        if re.search(rf"\boptional\s+uint32\s+{field}\s*=\s*\d+\s*;", body) is None:
+            raise AssertionError(f"{relative}: HnswConstructionConfiguration.{field} must be optional uint32")
+    for forbidden in ("search_effort", "ef_search", "file_path", "entry_point", "adjacency"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", body):
+            raise AssertionError(f"{relative}: HNSW construction exposes forbidden field {forbidden}")
+
+    vector_configuration = re.search(
+        r"message\s+VectorIndexConfiguration\s*\{(?P<body>.*?)\n\}",
+        text,
+        re.DOTALL,
+    )
+    if vector_configuration is None or re.search(
+        r"\bHnswConstructionConfiguration\s+hnsw\s*=\s*5\s*;",
+        vector_configuration.group("body"),
+    ) is None:
+        raise AssertionError(f"{relative}: VectorIndexConfiguration.hnsw must use field 5")
+
+
+def validate_operation_map() -> None:
+    target = load("target-api-services.json")
+    mapping = load("operation-rpc-map.json")
+    capability_names = {
+        item["name"] for item in load("capability-registry.json").get("capabilities", [])
+    }
+    target_services = {item["name"]: item for item in target["services"]}
+    mapped_services = {item["service"]: item for item in mapping.get("services", [])}
+    if set(mapped_services) != set(target_services):
+        raise AssertionError("operation-to-RPC map service set does not match target services")
+
+    full_rpc_names: list[str] = []
+    for service_name, service in mapped_services.items():
+        target_service = target_services[service_name]
+        if service.get("package") != target_service.get("package"):
+            raise AssertionError(f"{service_name}: package differs from target service golden")
+        proto_file = service.get("proto_file", "")
+        package_path = service["package"].replace(".", "/")
+        if not proto_file.startswith(package_path + "/") or not proto_file.endswith(".proto"):
+            raise AssertionError(f"{service_name}: invalid proto file {proto_file!r}")
+        operations = service.get("operations", [])
+        if [item.get("operation") for item in operations] != target_service.get("operations"):
+            raise AssertionError(f"{service_name}: operation order differs from target service golden")
+        for item in operations:
+            rpc_name = item.get("rpc", "")
+            if not OPERATION_PATTERN.fullmatch(rpc_name):
+                raise AssertionError(f"{service_name}: invalid RPC name {rpc_name!r}")
+            if item.get("request") != f"{rpc_name}Request" or item.get("response") != f"{rpc_name}Response":
+                raise AssertionError(f"{service_name}.{rpc_name}: request/response naming mismatch")
+            if item.get("streaming") not in {"unary", "client_streaming", "server_streaming", "bidirectional_streaming"}:
+                raise AssertionError(f"{service_name}.{rpc_name}: invalid streaming shape")
+            if item.get("idempotency") not in {"none", "idempotency_key", "operation_identity"}:
+                raise AssertionError(f"{service_name}.{rpc_name}: invalid idempotency contract")
+            if item.get("capability") not in capability_names:
+                raise AssertionError(f"{service_name}.{rpc_name}: unknown capability {item.get('capability')!r}")
+            if not isinstance(item.get("pagination"), bool):
+                raise AssertionError(f"{service_name}.{rpc_name}: pagination must be boolean")
+            full_rpc_names.append(f"{service['package']}.{service_name}/{rpc_name}")
+    require_unique(full_rpc_names, "fully-qualified RPC names")
+
+    bootstrap = mapping.get("bootstrap_rpcs", [])
+    if len(bootstrap) != 1:
+        raise AssertionError("exactly one compatibility bootstrap RPC is required")
+    compatibility = bootstrap[0]
+    if (
+        compatibility.get("package") != "mycel.common.v1"
+        or compatibility.get("service") != "AuthService"
+        or compatibility.get("rpc") != "GetServerCompatibility"
+        or compatibility.get("capability") != "authenticated"
+        or compatibility.get("streaming") != "unary"
+    ):
+        raise AssertionError("compatibility bootstrap RPC must be authenticated AuthService.GetServerCompatibility")
+
+
+def validate_errors() -> None:
+    registry = load("error-reason-registry.json")
+    if registry.get("domain") != "myceldb.io":
+        raise AssertionError("error registry domain must be myceldb.io")
+    dispositions = registry.get("retry_dispositions")
+    if not isinstance(dispositions, list) or not dispositions:
+        raise AssertionError("retry dispositions must be non-empty")
+    require_unique(dispositions, "retry dispositions")
+
+    reasons = registry.get("reasons")
+    if not isinstance(reasons, list) or not reasons:
+        raise AssertionError("error reason registry must be non-empty")
+    names = [reason.get("reason") for reason in reasons]
+    require_unique(names, "error reasons")
+    for reason in reasons:
+        name = reason.get("reason", "")
+        if not REASON_PATTERN.fullmatch(name):
+            raise AssertionError(f"invalid error reason {name!r}")
+        if reason.get("grpc_code") not in ALLOWED_GRPC_CODES:
+            raise AssertionError(f"{name}: invalid gRPC code")
+        if reason.get("retry") not in dispositions:
+            raise AssertionError(f"{name}: invalid retry disposition")
+        if not isinstance(reason.get("detail"), str) or not reason["detail"]:
+            raise AssertionError(f"{name}: missing typed detail family")
+
+    forbidden = set(registry.get("redaction", {}).get("forbidden_fields", []))
+    required_forbidden = {"credential", "password", "provider_body", "query_text", "raw_vector", "secret", "token"}
+    if not required_forbidden <= forbidden:
+        raise AssertionError("error redaction registry is missing sensitive fields")
+
+
+def validate_operability() -> None:
+    contract = load("client-operability-contract.json")
+    compatibility = contract.get("server_compatibility", {})
+    required_compatibility = {
+        "daemon_build_version",
+        "api_contract_id",
+        "feature_contract_versions",
+        "enabled_services",
+        "gql_retrieval_extension_version",
+        "planner_resource_policy_version",
+    }
+    if set(compatibility.get("required_fields", [])) != required_compatibility:
+        raise AssertionError("server compatibility fields do not match the accepted contract")
+    if compatibility.get("client_behavior") != "fail_closed_before_mutation":
+        raise AssertionError("version-pinned clients must fail closed before mutation")
+
+    operation = contract.get("long_running_operation", {})
+    required_operation_fields = {
+        "operation_id",
+        "operation_type",
+        "scope",
+        "target",
+        "state",
+        "progress",
+        "cancellable",
+        "logical_intent_revision",
+        "node_progress",
+        "terminal_error",
+        "watch_cursor",
+    }
+    if set(operation.get("required_fields", [])) != required_operation_fields:
+        raise AssertionError("common operation fields do not match the accepted contract")
+    states = operation.get("states", [])
+    require_unique(states, "operation states")
+    for terminal in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+        if terminal not in states:
+            raise AssertionError(f"missing terminal operation state {terminal}")
+    watch = operation.get("watch_contract", {})
+    if not all(watch.get(key) is True for key in ("resumable", "monotonic_event_sequence", "terminal_state_retained")):
+        raise AssertionError("operation watch contract must be resumable and retain terminal state")
+
+    introspection = contract.get("versioned_resource_introspection", {})
+    for key in ("parameter_fields", "resource_fields", "lifecycle_states"):
+        values = introspection.get(key)
+        if not isinstance(values, list) or not values:
+            raise AssertionError(f"resource introspection {key} must be non-empty")
+        require_unique(values, f"resource introspection {key}")
+    sensitive = contract.get("sensitive_input_policy", {})
+    if set(sensitive) != {"credential_secret", "query_text", "raw_vector", "provider_body"}:
+        raise AssertionError("sensitive input policy is incomplete")
+    if any("persist" in value for value in sensitive.values()):
+        raise AssertionError("sensitive input policy must not authorize persistence")
+
+
+def main() -> None:
+    validate_services()
+    validate_capabilities()
+    validate_descriptor_shape()
+    validate_phase2_proto_shapes()
+    validate_phase3_proto_shapes()
+    validate_phase4_proto_shapes()
+    validate_phase5_proto_shapes()
+    validate_phase6_proto_shapes()
+    validate_operation_map()
+    validate_errors()
+    validate_operability()
+    print("semantic refactoring API contract goldens passed")
+
+
+if __name__ == "__main__":
+    main()

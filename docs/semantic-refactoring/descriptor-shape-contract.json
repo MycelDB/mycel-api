@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "design_baseline": "2.0",
+  "package_policy": {
+    "allowed": ["mycel.admin.v1", "mycel.client.v1", "mycel.common.v1"],
+    "parallel_v2_forbidden": true
+  },
+  "authoritative_identity": {
+    "foreign_reference_suffix": "_id",
+    "display_keys_are_identity": false,
+    "labels_are_identity": false,
+    "versioned_resources_require": [
+      "stable_resource_id",
+      "immutable_version_id",
+      "opaque_etag",
+      "lifecycle",
+      "activation_state"
+    ]
+  },
+  "domain_revision": {
+    "message": "mycel.common.v1.DomainRevision",
+    "fields": [
+      {"name": "consistency_domain_id", "type": "string", "required": true},
+      {"name": "revision", "type": "uint64", "required": true, "sdk_representation": "opaque_string_safe"}
+    ],
+    "forbidden_data_revision_fields": ["min_raft_index", "served_raft_index", "base_raft_index", "raft_index"]
+  },
+  "read_context": {
+    "message": "mycel.common.v1.ReadContext",
+    "exclusive_selectors": ["latest", "exact_revision", "minimum_revision", "read_only_transaction_id"]
+  },
+  "retrieval_revision_evidence": {
+    "response_fields": [
+      "requested_revision",
+      "served_revision",
+      "visible_revision",
+      "authorization_revision",
+      "requested_policy",
+      "achieved_policy"
+    ],
+    "per_access_path_fields": [
+      "path_id",
+      "base_revision",
+      "searchable_revision",
+      "durable_revision",
+      "statistics_revision",
+      "fallback",
+      "missing_derived_data",
+      "outstanding_work"
+    ],
+    "collapse_across_paths_forbidden": true
+  },
+  "vector_query_input": {
+    "oneof": "query_input",
+    "members": ["text", "typed_vector"],
+    "precedence_rule_forbidden": true,
+    "typed_vector_requires": ["embedding_type_id", "vector_float32_le"]
+  },
+  "hnsw_construction": {
+    "message": "mycel.admin.v1.HnswConstructionConfiguration",
+    "vector_configuration_field": "hnsw",
+    "immutable_index_version_structure": true,
+    "resolved_defaults_persisted": true,
+    "maximum_connections": {"minimum": 4, "maximum": 64, "default": 16},
+    "construction_effort": {"minimum": 16, "maximum": 4096, "default": 200},
+    "construction_effort_at_least_maximum_connections": true,
+    "runtime_search_effort_excluded": true
+  },
+  "pagination_binding": [
+    "request_digest",
+    "read_context",
+    "security_context",
+    "retrieval_policy",
+    "profile_version_id",
+    "catalog_version_id",
+    "index_version_ids",
+    "access_path_ids"
+  ],
+  "forbidden_target_symbol_prefixes": ["Semantic", "IntelligenceAccess"],
+  "descriptor_assertion_schedule": {
+    "positive_assertions": "owning_api_phase",
+    "final_absence_assertion": 12
+  }
+}

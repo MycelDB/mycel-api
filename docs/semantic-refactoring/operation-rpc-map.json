@@ -1,0 +1,1717 @@
+{
+  "schema_version": 1,
+  "design_baseline": "2.0",
+  "bootstrap_rpcs": [
+    {
+      "package": "mycel.common.v1",
+      "service": "AuthService",
+      "proto_file": "mycel/common/v1/auth.proto",
+      "operation": "GetServerCompatibility",
+      "rpc": "GetServerCompatibility",
+      "request": "GetServerCompatibilityRequest",
+      "response": "GetServerCompatibilityResponse",
+      "streaming": "unary",
+      "pagination": false,
+      "idempotency": "none",
+      "capability": "authenticated"
+    }
+  ],
+  "services": [
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminEmbeddingTypeService",
+      "proto_file": "mycel/admin/v1/embedding_type.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateEmbeddingType",
+          "request": "CreateEmbeddingTypeRequest",
+          "response": "CreateEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetEmbeddingType",
+          "request": "GetEmbeddingTypeRequest",
+          "response": "GetEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "embedding.type.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListEmbeddingTypes",
+          "request": "ListEmbeddingTypesRequest",
+          "response": "ListEmbeddingTypesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.type.read"
+        },
+        {
+          "operation": "UpdateMetadata",
+          "rpc": "UpdateEmbeddingTypeMetadata",
+          "request": "UpdateEmbeddingTypeMetadataRequest",
+          "response": "UpdateEmbeddingTypeMetadataResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "Deprecate",
+          "rpc": "DeprecateEmbeddingType",
+          "request": "DeprecateEmbeddingTypeRequest",
+          "response": "DeprecateEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "Reactivate",
+          "rpc": "ReactivateEmbeddingType",
+          "request": "ReactivateEmbeddingTypeRequest",
+          "response": "ReactivateEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "Retire",
+          "rpc": "RetireEmbeddingType",
+          "request": "RetireEmbeddingTypeRequest",
+          "response": "RetireEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteEmbeddingType",
+          "request": "DeleteEmbeddingTypeRequest",
+          "response": "DeleteEmbeddingTypeResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        },
+        {
+          "operation": "ListUsageClaims",
+          "rpc": "ListEmbeddingTypeUsageClaims",
+          "request": "ListEmbeddingTypeUsageClaimsRequest",
+          "response": "ListEmbeddingTypeUsageClaimsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.type.read"
+        },
+        {
+          "operation": "ReconcileUsageClaims",
+          "rpc": "ReconcileEmbeddingTypeUsageClaims",
+          "request": "ReconcileEmbeddingTypeUsageClaimsRequest",
+          "response": "ReconcileEmbeddingTypeUsageClaimsResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.type.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminEmbeddingDefinitionService",
+      "proto_file": "mycel/admin/v1/embedding_definition.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateEmbeddingDefinition",
+          "request": "CreateEmbeddingDefinitionRequest",
+          "response": "CreateEmbeddingDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetEmbeddingDefinition",
+          "request": "GetEmbeddingDefinitionRequest",
+          "response": "GetEmbeddingDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "embedding.definition.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListEmbeddingDefinitions",
+          "request": "ListEmbeddingDefinitionsRequest",
+          "response": "ListEmbeddingDefinitionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.definition.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateEmbeddingDefinitionVersion",
+          "request": "CreateEmbeddingDefinitionVersionRequest",
+          "response": "CreateEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetEmbeddingDefinitionVersion",
+          "request": "GetEmbeddingDefinitionVersionRequest",
+          "response": "GetEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "embedding.definition.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListEmbeddingDefinitionVersions",
+          "request": "ListEmbeddingDefinitionVersionsRequest",
+          "response": "ListEmbeddingDefinitionVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.definition.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateEmbeddingDefinitionVersion",
+          "request": "ActivateEmbeddingDefinitionVersionRequest",
+          "response": "ActivateEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "DeprecateVersion",
+          "rpc": "DeprecateEmbeddingDefinitionVersion",
+          "request": "DeprecateEmbeddingDefinitionVersionRequest",
+          "response": "DeprecateEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "ReactivateVersion",
+          "rpc": "ReactivateEmbeddingDefinitionVersion",
+          "request": "ReactivateEmbeddingDefinitionVersionRequest",
+          "response": "ReactivateEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireEmbeddingDefinitionVersion",
+          "request": "RetireEmbeddingDefinitionVersionRequest",
+          "response": "RetireEmbeddingDefinitionVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteEmbeddingDefinition",
+          "request": "DeleteEmbeddingDefinitionRequest",
+          "response": "DeleteEmbeddingDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.definition.manage"
+        },
+        {
+          "operation": "ListUsage",
+          "rpc": "ListEmbeddingDefinitionUsage",
+          "request": "ListEmbeddingDefinitionUsageRequest",
+          "response": "ListEmbeddingDefinitionUsageResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.definition.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminAnalyzerService",
+      "proto_file": "mycel/admin/v1/analyzer.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateAnalyzer",
+          "request": "CreateAnalyzerRequest",
+          "response": "CreateAnalyzerResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetAnalyzer",
+          "request": "GetAnalyzerRequest",
+          "response": "GetAnalyzerResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "analyzer.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListAnalyzers",
+          "request": "ListAnalyzersRequest",
+          "response": "ListAnalyzersResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "analyzer.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateAnalyzerVersion",
+          "request": "CreateAnalyzerVersionRequest",
+          "response": "CreateAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetAnalyzerVersion",
+          "request": "GetAnalyzerVersionRequest",
+          "response": "GetAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "analyzer.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListAnalyzerVersions",
+          "request": "ListAnalyzerVersionsRequest",
+          "response": "ListAnalyzerVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "analyzer.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateAnalyzerVersion",
+          "request": "ActivateAnalyzerVersionRequest",
+          "response": "ActivateAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "DeprecateVersion",
+          "rpc": "DeprecateAnalyzerVersion",
+          "request": "DeprecateAnalyzerVersionRequest",
+          "response": "DeprecateAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "ReactivateVersion",
+          "rpc": "ReactivateAnalyzerVersion",
+          "request": "ReactivateAnalyzerVersionRequest",
+          "response": "ReactivateAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireAnalyzerVersion",
+          "request": "RetireAnalyzerVersionRequest",
+          "response": "RetireAnalyzerVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteAnalyzer",
+          "request": "DeleteAnalyzerRequest",
+          "response": "DeleteAnalyzerResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "analyzer.manage"
+        },
+        {
+          "operation": "ListUsage",
+          "rpc": "ListAnalyzerUsage",
+          "request": "ListAnalyzerUsageRequest",
+          "response": "ListAnalyzerUsageResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "analyzer.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminIndexService",
+      "proto_file": "mycel/admin/v1/index.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateIndex",
+          "request": "CreateIndexRequest",
+          "response": "CreateIndexResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetIndex",
+          "request": "GetIndexRequest",
+          "response": "GetIndexResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListIndexes",
+          "request": "ListIndexesRequest",
+          "response": "ListIndexesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateIndexVersion",
+          "request": "CreateIndexVersionRequest",
+          "response": "CreateIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetIndexVersion",
+          "request": "GetIndexVersionRequest",
+          "response": "GetIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListIndexVersions",
+          "request": "ListIndexVersionsRequest",
+          "response": "ListIndexVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateIndexVersion",
+          "request": "ActivateIndexVersionRequest",
+          "response": "ActivateIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "DeprecateVersion",
+          "rpc": "DeprecateIndexVersion",
+          "request": "DeprecateIndexVersionRequest",
+          "response": "DeprecateIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "ReactivateVersion",
+          "rpc": "ReactivateIndexVersion",
+          "request": "ReactivateIndexVersionRequest",
+          "response": "ReactivateIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireIndexVersion",
+          "request": "RetireIndexVersionRequest",
+          "response": "RetireIndexVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteIndex",
+          "request": "DeleteIndexRequest",
+          "response": "DeleteIndexResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "index.manage"
+        },
+        {
+          "operation": "ListUsage",
+          "rpc": "ListIndexUsage",
+          "request": "ListIndexUsageRequest",
+          "response": "ListIndexUsageResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "GetGeneration",
+          "rpc": "GetIndexGeneration",
+          "request": "GetIndexGenerationRequest",
+          "response": "GetIndexGenerationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "index.read"
+        },
+        {
+          "operation": "ListGenerations",
+          "rpc": "ListIndexGenerations",
+          "request": "ListIndexGenerationsRequest",
+          "response": "ListIndexGenerationsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "index.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminSearchProfileService",
+      "proto_file": "mycel/admin/v1/search_profile.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateSearchProfile",
+          "request": "CreateSearchProfileRequest",
+          "response": "CreateSearchProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetSearchProfile",
+          "request": "GetSearchProfileRequest",
+          "response": "GetSearchProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "search.profile.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListSearchProfiles",
+          "request": "ListSearchProfilesRequest",
+          "response": "ListSearchProfilesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "search.profile.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateSearchProfileVersion",
+          "request": "CreateSearchProfileVersionRequest",
+          "response": "CreateSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetSearchProfileVersion",
+          "request": "GetSearchProfileVersionRequest",
+          "response": "GetSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "search.profile.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListSearchProfileVersions",
+          "request": "ListSearchProfileVersionsRequest",
+          "response": "ListSearchProfileVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "search.profile.read"
+        },
+        {
+          "operation": "ValidateVersion",
+          "rpc": "ValidateSearchProfileVersion",
+          "request": "ValidateSearchProfileVersionRequest",
+          "response": "ValidateSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateSearchProfileVersion",
+          "request": "ActivateSearchProfileVersionRequest",
+          "response": "ActivateSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "DeprecateVersion",
+          "rpc": "DeprecateSearchProfileVersion",
+          "request": "DeprecateSearchProfileVersionRequest",
+          "response": "DeprecateSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "ReactivateVersion",
+          "rpc": "ReactivateSearchProfileVersion",
+          "request": "ReactivateSearchProfileVersionRequest",
+          "response": "ReactivateSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireSearchProfileVersion",
+          "request": "RetireSearchProfileVersionRequest",
+          "response": "RetireSearchProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteSearchProfile",
+          "request": "DeleteSearchProfileRequest",
+          "response": "DeleteSearchProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "search.profile.manage"
+        },
+        {
+          "operation": "ListUsage",
+          "rpc": "ListSearchProfileUsage",
+          "request": "ListSearchProfileUsageRequest",
+          "response": "ListSearchProfileUsageResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "search.profile.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceCatalogService",
+      "proto_file": "mycel/admin/v1/inference_catalog.proto",
+      "operations": [
+        {
+          "operation": "CreateEndpoint",
+          "rpc": "CreateInferenceEndpoint",
+          "request": "CreateInferenceEndpointRequest",
+          "response": "CreateInferenceEndpointResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetEndpoint",
+          "rpc": "GetInferenceEndpoint",
+          "request": "GetInferenceEndpointRequest",
+          "response": "GetInferenceEndpointResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListEndpoints",
+          "rpc": "ListInferenceEndpoints",
+          "request": "ListInferenceEndpointsRequest",
+          "response": "ListInferenceEndpointsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "CreateModel",
+          "rpc": "CreateInferenceModel",
+          "request": "CreateInferenceModelRequest",
+          "response": "CreateInferenceModelResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetModel",
+          "rpc": "GetInferenceModel",
+          "request": "GetInferenceModelRequest",
+          "response": "GetInferenceModelResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListModels",
+          "rpc": "ListInferenceModels",
+          "request": "ListInferenceModelsRequest",
+          "response": "ListInferenceModelsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "CreateCapability",
+          "rpc": "CreateInferenceCapability",
+          "request": "CreateInferenceCapabilityRequest",
+          "response": "CreateInferenceCapabilityResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetCapability",
+          "rpc": "GetInferenceCapability",
+          "request": "GetInferenceCapabilityRequest",
+          "response": "GetInferenceCapabilityResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListCapabilities",
+          "rpc": "ListInferenceCapabilities",
+          "request": "ListInferenceCapabilitiesRequest",
+          "response": "ListInferenceCapabilitiesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "CreatePriceDefinition",
+          "rpc": "CreateInferencePriceDefinition",
+          "request": "CreateInferencePriceDefinitionRequest",
+          "response": "CreateInferencePriceDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetPriceDefinition",
+          "rpc": "GetInferencePriceDefinition",
+          "request": "GetInferencePriceDefinitionRequest",
+          "response": "GetInferencePriceDefinitionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListPriceDefinitions",
+          "rpc": "ListInferencePriceDefinitions",
+          "request": "ListInferencePriceDefinitionsRequest",
+          "response": "ListInferencePriceDefinitionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateInferenceCatalogVersion",
+          "request": "CreateInferenceCatalogVersionRequest",
+          "response": "CreateInferenceCatalogVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetInferenceCatalogVersion",
+          "request": "GetInferenceCatalogVersionRequest",
+          "response": "GetInferenceCatalogVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListInferenceCatalogVersions",
+          "request": "ListInferenceCatalogVersionsRequest",
+          "response": "ListInferenceCatalogVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.catalog.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateInferenceCatalogVersion",
+          "request": "ActivateInferenceCatalogVersionRequest",
+          "response": "ActivateInferenceCatalogVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireInferenceCatalogVersion",
+          "request": "RetireInferenceCatalogVersionRequest",
+          "response": "RetireInferenceCatalogVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.catalog.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceProfileService",
+      "proto_file": "mycel/admin/v1/inference_profile.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateInferenceProfile",
+          "request": "CreateInferenceProfileRequest",
+          "response": "CreateInferenceProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "Get",
+          "rpc": "GetInferenceProfile",
+          "request": "GetInferenceProfileRequest",
+          "response": "GetInferenceProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.profile.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListInferenceProfiles",
+          "request": "ListInferenceProfilesRequest",
+          "response": "ListInferenceProfilesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.profile.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateInferenceProfileVersion",
+          "request": "CreateInferenceProfileVersionRequest",
+          "response": "CreateInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetInferenceProfileVersion",
+          "request": "GetInferenceProfileVersionRequest",
+          "response": "GetInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.profile.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListInferenceProfileVersions",
+          "request": "ListInferenceProfileVersionsRequest",
+          "response": "ListInferenceProfileVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.profile.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateInferenceProfileVersion",
+          "request": "ActivateInferenceProfileVersionRequest",
+          "response": "ActivateInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "DeprecateVersion",
+          "rpc": "DeprecateInferenceProfileVersion",
+          "request": "DeprecateInferenceProfileVersionRequest",
+          "response": "DeprecateInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "ReactivateVersion",
+          "rpc": "ReactivateInferenceProfileVersion",
+          "request": "ReactivateInferenceProfileVersionRequest",
+          "response": "ReactivateInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "RetireVersion",
+          "rpc": "RetireInferenceProfileVersion",
+          "request": "RetireInferenceProfileVersionRequest",
+          "response": "RetireInferenceProfileVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteInferenceProfile",
+          "request": "DeleteInferenceProfileRequest",
+          "response": "DeleteInferenceProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.profile.manage"
+        },
+        {
+          "operation": "ListUsage",
+          "rpc": "ListInferenceProfileUsage",
+          "request": "ListInferenceProfileUsageRequest",
+          "response": "ListInferenceProfileUsageResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.profile.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceCredentialService",
+      "proto_file": "mycel/admin/v1/inference_credential.proto",
+      "operations": [
+        {
+          "operation": "Create",
+          "rpc": "CreateInferenceCredential",
+          "request": "CreateInferenceCredentialRequest",
+          "response": "CreateInferenceCredentialResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.credential.manage"
+        },
+        {
+          "operation": "GetMetadata",
+          "rpc": "GetInferenceCredentialMetadata",
+          "request": "GetInferenceCredentialMetadataRequest",
+          "response": "GetInferenceCredentialMetadataResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.credential.read"
+        },
+        {
+          "operation": "List",
+          "rpc": "ListInferenceCredentials",
+          "request": "ListInferenceCredentialsRequest",
+          "response": "ListInferenceCredentialsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.credential.read"
+        },
+        {
+          "operation": "Rotate",
+          "rpc": "RotateInferenceCredential",
+          "request": "RotateInferenceCredentialRequest",
+          "response": "RotateInferenceCredentialResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.credential.manage"
+        },
+        {
+          "operation": "SetStatus",
+          "rpc": "SetInferenceCredentialStatus",
+          "request": "SetInferenceCredentialStatusRequest",
+          "response": "SetInferenceCredentialStatusResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.credential.manage"
+        },
+        {
+          "operation": "Delete",
+          "rpc": "DeleteInferenceCredential",
+          "request": "DeleteInferenceCredentialRequest",
+          "response": "DeleteInferenceCredentialResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.credential.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceAuthorizationService",
+      "proto_file": "mycel/admin/v1/inference_authorization.proto",
+      "operations": [
+        {
+          "operation": "CreateGrant",
+          "rpc": "CreateInferenceCredentialGrant",
+          "request": "CreateInferenceCredentialGrantRequest",
+          "response": "CreateInferenceCredentialGrantResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.authorization.manage"
+        },
+        {
+          "operation": "GetGrant",
+          "rpc": "GetInferenceCredentialGrant",
+          "request": "GetInferenceCredentialGrantRequest",
+          "response": "GetInferenceCredentialGrantResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.authorization.read"
+        },
+        {
+          "operation": "ListGrants",
+          "rpc": "ListInferenceCredentialGrants",
+          "request": "ListInferenceCredentialGrantsRequest",
+          "response": "ListInferenceCredentialGrantsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.authorization.read"
+        },
+        {
+          "operation": "RevokeGrant",
+          "rpc": "RevokeInferenceCredentialGrant",
+          "request": "RevokeInferenceCredentialGrantRequest",
+          "response": "RevokeInferenceCredentialGrantResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.authorization.manage"
+        },
+        {
+          "operation": "CreatePolicy",
+          "rpc": "CreateInferenceAuthorizationPolicy",
+          "request": "CreateInferenceAuthorizationPolicyRequest",
+          "response": "CreateInferenceAuthorizationPolicyResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.authorization.manage"
+        },
+        {
+          "operation": "GetPolicy",
+          "rpc": "GetInferenceAuthorizationPolicy",
+          "request": "GetInferenceAuthorizationPolicyRequest",
+          "response": "GetInferenceAuthorizationPolicyResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.authorization.read"
+        },
+        {
+          "operation": "ListPolicies",
+          "rpc": "ListInferenceAuthorizationPolicies",
+          "request": "ListInferenceAuthorizationPoliciesRequest",
+          "response": "ListInferenceAuthorizationPoliciesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.authorization.read"
+        },
+        {
+          "operation": "ExpirePolicy",
+          "rpc": "ExpireInferenceAuthorizationPolicy",
+          "request": "ExpireInferenceAuthorizationPolicyRequest",
+          "response": "ExpireInferenceAuthorizationPolicyResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.authorization.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceBudgetService",
+      "proto_file": "mycel/admin/v1/inference_budget.proto",
+      "operations": [
+        {
+          "operation": "CreatePolicy",
+          "rpc": "CreateInferenceBudgetPolicy",
+          "request": "CreateInferenceBudgetPolicyRequest",
+          "response": "CreateInferenceBudgetPolicyResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.budget.manage"
+        },
+        {
+          "operation": "GetPolicy",
+          "rpc": "GetInferenceBudgetPolicy",
+          "request": "GetInferenceBudgetPolicyRequest",
+          "response": "GetInferenceBudgetPolicyResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.budget.read"
+        },
+        {
+          "operation": "ListPolicies",
+          "rpc": "ListInferenceBudgetPolicies",
+          "request": "ListInferenceBudgetPoliciesRequest",
+          "response": "ListInferenceBudgetPoliciesResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.budget.read"
+        },
+        {
+          "operation": "CreateVersion",
+          "rpc": "CreateInferenceBudgetPolicyVersion",
+          "request": "CreateInferenceBudgetPolicyVersionRequest",
+          "response": "CreateInferenceBudgetPolicyVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.budget.manage"
+        },
+        {
+          "operation": "GetVersion",
+          "rpc": "GetInferenceBudgetPolicyVersion",
+          "request": "GetInferenceBudgetPolicyVersionRequest",
+          "response": "GetInferenceBudgetPolicyVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.budget.read"
+        },
+        {
+          "operation": "ListVersions",
+          "rpc": "ListInferenceBudgetPolicyVersions",
+          "request": "ListInferenceBudgetPolicyVersionsRequest",
+          "response": "ListInferenceBudgetPolicyVersionsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.budget.read"
+        },
+        {
+          "operation": "ActivateVersion",
+          "rpc": "ActivateInferenceBudgetPolicyVersion",
+          "request": "ActivateInferenceBudgetPolicyVersionRequest",
+          "response": "ActivateInferenceBudgetPolicyVersionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "inference.budget.manage"
+        },
+        {
+          "operation": "GetUsage",
+          "rpc": "GetInferenceBudgetUsage",
+          "request": "GetInferenceBudgetUsageRequest",
+          "response": "GetInferenceBudgetUsageResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.budget.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminInferenceAttemptService",
+      "proto_file": "mycel/admin/v1/inference_attempt.proto",
+      "operations": [
+        {
+          "operation": "GetAttempt",
+          "rpc": "GetInferenceAttempt",
+          "request": "GetInferenceAttemptRequest",
+          "response": "GetInferenceAttemptResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.attempt.read"
+        },
+        {
+          "operation": "ListAttempts",
+          "rpc": "ListInferenceAttempts",
+          "request": "ListInferenceAttemptsRequest",
+          "response": "ListInferenceAttemptsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "inference.attempt.read"
+        },
+        {
+          "operation": "WatchAttempts",
+          "rpc": "WatchInferenceAttempts",
+          "request": "WatchInferenceAttemptsRequest",
+          "response": "WatchInferenceAttemptsResponse",
+          "streaming": "server_streaming",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "inference.attempt.read"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminRetrievalMaintenanceService",
+      "proto_file": "mycel/admin/v1/retrieval_maintenance.proto",
+      "operations": [
+        {
+          "operation": "Inspect",
+          "rpc": "InspectRetrievalMaintenance",
+          "request": "InspectRetrievalMaintenanceRequest",
+          "response": "InspectRetrievalMaintenanceResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.maintenance.read"
+        },
+        {
+          "operation": "Validate",
+          "rpc": "ValidateRetrievalMaintenance",
+          "request": "ValidateRetrievalMaintenanceRequest",
+          "response": "ValidateRetrievalMaintenanceResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.maintenance.read"
+        },
+        {
+          "operation": "StartRebuild",
+          "rpc": "StartRetrievalRebuild",
+          "request": "StartRetrievalRebuildRequest",
+          "response": "StartRetrievalRebuildResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "StartCompaction",
+          "rpc": "StartRetrievalCompaction",
+          "request": "StartRetrievalCompactionRequest",
+          "response": "StartRetrievalCompactionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "StartManagedGeneration",
+          "rpc": "StartManagedEmbeddingGeneration",
+          "request": "StartManagedEmbeddingGenerationRequest",
+          "response": "StartManagedEmbeddingGenerationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "StartBackfill",
+          "rpc": "StartEmbeddingBackfill",
+          "request": "StartEmbeddingBackfillRequest",
+          "response": "StartEmbeddingBackfillResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "StartReconciliation",
+          "rpc": "StartRetrievalReconciliation",
+          "request": "StartRetrievalReconciliationRequest",
+          "response": "StartRetrievalReconciliationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "RetryOperation",
+          "rpc": "RetryRetrievalMaintenanceOperation",
+          "request": "RetryRetrievalMaintenanceOperationRequest",
+          "response": "RetryRetrievalMaintenanceOperationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "operation_identity",
+          "capability": "retrieval.maintenance.manage"
+        },
+        {
+          "operation": "GetOperation",
+          "rpc": "GetRetrievalMaintenanceOperation",
+          "request": "GetRetrievalMaintenanceOperationRequest",
+          "response": "GetRetrievalMaintenanceOperationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.maintenance.read"
+        },
+        {
+          "operation": "ListOperations",
+          "rpc": "ListRetrievalMaintenanceOperations",
+          "request": "ListRetrievalMaintenanceOperationsRequest",
+          "response": "ListRetrievalMaintenanceOperationsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "retrieval.maintenance.read"
+        },
+        {
+          "operation": "WatchOperation",
+          "rpc": "WatchRetrievalMaintenanceOperation",
+          "request": "WatchRetrievalMaintenanceOperationRequest",
+          "response": "WatchRetrievalMaintenanceOperationResponse",
+          "streaming": "server_streaming",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.maintenance.read"
+        },
+        {
+          "operation": "CancelOperation",
+          "rpc": "CancelRetrievalMaintenanceOperation",
+          "request": "CancelRetrievalMaintenanceOperationRequest",
+          "response": "CancelRetrievalMaintenanceOperationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "operation_identity",
+          "capability": "retrieval.maintenance.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminRetrievalStorageService",
+      "proto_file": "mycel/admin/v1/retrieval_storage.proto",
+      "operations": [
+        {
+          "operation": "InspectRetrievalStorage",
+          "rpc": "InspectRetrievalStorage",
+          "request": "InspectRetrievalStorageRequest",
+          "response": "InspectRetrievalStorageResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.storage.inspect"
+        },
+        {
+          "operation": "PlanRetrievalStorageAction",
+          "rpc": "PlanRetrievalStorageAction",
+          "request": "PlanRetrievalStorageActionRequest",
+          "response": "PlanRetrievalStorageActionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.storage.inspect"
+        },
+        {
+          "operation": "ApplyRetrievalStorageAction",
+          "rpc": "ApplyRetrievalStorageAction",
+          "request": "ApplyRetrievalStorageActionRequest",
+          "response": "ApplyRetrievalStorageActionResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "retrieval.storage.apply"
+        },
+        {
+          "operation": "GetRetrievalStorageOperation",
+          "rpc": "GetRetrievalStorageOperation",
+          "request": "GetRetrievalStorageOperationRequest",
+          "response": "GetRetrievalStorageOperationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.storage.inspect"
+        },
+        {
+          "operation": "ListRetrievalStorageOperations",
+          "rpc": "ListRetrievalStorageOperations",
+          "request": "ListRetrievalStorageOperationsRequest",
+          "response": "ListRetrievalStorageOperationsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "retrieval.storage.inspect"
+        },
+        {
+          "operation": "WatchRetrievalStorageOperation",
+          "rpc": "WatchRetrievalStorageOperation",
+          "request": "WatchRetrievalStorageOperationRequest",
+          "response": "WatchRetrievalStorageOperationResponse",
+          "streaming": "server_streaming",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.storage.inspect"
+        },
+        {
+          "operation": "CancelRetrievalStorageOperation",
+          "rpc": "CancelRetrievalStorageOperation",
+          "request": "CancelRetrievalStorageOperationRequest",
+          "response": "CancelRetrievalStorageOperationResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "operation_identity",
+          "capability": "retrieval.storage.apply"
+        }
+      ]
+    },
+    {
+      "package": "mycel.admin.v1",
+      "service": "AdminSchemaService",
+      "proto_file": "mycel/admin/v1/schema.proto",
+      "operations": [
+        {
+          "operation": "ValidateSchema",
+          "rpc": "ValidateSchema",
+          "request": "ValidateSchemaRequest",
+          "response": "ValidateSchemaResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "schema.manage"
+        },
+        {
+          "operation": "PlanSchema",
+          "rpc": "PlanSchema",
+          "request": "PlanSchemaRequest",
+          "response": "PlanSchemaResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "schema.manage"
+        },
+        {
+          "operation": "ApplySchema",
+          "rpc": "ApplySchema",
+          "request": "ApplySchemaRequest",
+          "response": "ApplySchemaResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "schema.manage"
+        }
+      ]
+    },
+    {
+      "package": "mycel.client.v1",
+      "service": "EmbeddingService",
+      "proto_file": "mycel/client/v1/embedding.proto",
+      "operations": [
+        {
+          "operation": "CreateEmbeddingSet",
+          "rpc": "CreateEmbeddingSet",
+          "request": "CreateEmbeddingSetRequest",
+          "response": "CreateEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        },
+        {
+          "operation": "PutEmbeddingBatch",
+          "rpc": "PutEmbeddingBatch",
+          "request": "PutEmbeddingBatchRequest",
+          "response": "PutEmbeddingBatchResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        },
+        {
+          "operation": "FinalizeEmbeddingSet",
+          "rpc": "FinalizeEmbeddingSet",
+          "request": "FinalizeEmbeddingSetRequest",
+          "response": "FinalizeEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        },
+        {
+          "operation": "PublishEmbeddingSet",
+          "rpc": "PublishEmbeddingSet",
+          "request": "PublishEmbeddingSetRequest",
+          "response": "PublishEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        },
+        {
+          "operation": "AbortEmbeddingSet",
+          "rpc": "AbortEmbeddingSet",
+          "request": "AbortEmbeddingSetRequest",
+          "response": "AbortEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        },
+        {
+          "operation": "GetEmbeddingSet",
+          "rpc": "GetEmbeddingSet",
+          "request": "GetEmbeddingSetRequest",
+          "response": "GetEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "embedding.set.read"
+        },
+        {
+          "operation": "ListEmbeddingSets",
+          "rpc": "ListEmbeddingSets",
+          "request": "ListEmbeddingSetsRequest",
+          "response": "ListEmbeddingSetsResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "embedding.set.read"
+        },
+        {
+          "operation": "ExportEmbeddingSet",
+          "rpc": "ExportEmbeddingSet",
+          "request": "ExportEmbeddingSetRequest",
+          "response": "ExportEmbeddingSetResponse",
+          "streaming": "server_streaming",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "embedding.set.read"
+        },
+        {
+          "operation": "DeleteEmbeddingSet",
+          "rpc": "DeleteEmbeddingSet",
+          "request": "DeleteEmbeddingSetRequest",
+          "response": "DeleteEmbeddingSetResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.delete"
+        },
+        {
+          "operation": "ReplaceEmbedding",
+          "rpc": "ReplaceEmbedding",
+          "request": "ReplaceEmbeddingRequest",
+          "response": "ReplaceEmbeddingResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "embedding.set.write"
+        }
+      ]
+    },
+    {
+      "package": "mycel.client.v1",
+      "service": "DerivedDataService",
+      "proto_file": "mycel/client/v1/derived_data.proto",
+      "operations": [
+        {
+          "operation": "ListDerivedDataWork",
+          "rpc": "ListDerivedDataWork",
+          "request": "ListDerivedDataWorkRequest",
+          "response": "ListDerivedDataWorkResponse",
+          "streaming": "unary",
+          "pagination": true,
+          "idempotency": "none",
+          "capability": "derived.data.read"
+        },
+        {
+          "operation": "GetDerivedSourceSnapshot",
+          "rpc": "GetDerivedSourceSnapshot",
+          "request": "GetDerivedSourceSnapshotRequest",
+          "response": "GetDerivedSourceSnapshotResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "derived.data.read"
+        },
+        {
+          "operation": "PublishDerivedData",
+          "rpc": "PublishDerivedData",
+          "request": "PublishDerivedDataRequest",
+          "response": "PublishDerivedDataResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "idempotency_key",
+          "capability": "derived.data.publish"
+        },
+        {
+          "operation": "SubscribeDerivedDataInvalidations",
+          "rpc": "SubscribeDerivedDataInvalidations",
+          "request": "SubscribeDerivedDataInvalidationsRequest",
+          "response": "SubscribeDerivedDataInvalidationsResponse",
+          "streaming": "server_streaming",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "derived.data.subscribe"
+        }
+      ]
+    },
+    {
+      "package": "mycel.client.v1",
+      "service": "RetrievalService",
+      "proto_file": "mycel/client/v1/retrieval.proto",
+      "operations": [
+        {
+          "operation": "ExecuteRetrieval",
+          "rpc": "ExecuteRetrieval",
+          "request": "ExecuteRetrievalRequest",
+          "response": "ExecuteRetrievalResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.execute"
+        },
+        {
+          "operation": "ExplainRetrieval",
+          "rpc": "ExplainRetrieval",
+          "request": "ExplainRetrievalRequest",
+          "response": "ExplainRetrievalResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.explain"
+        },
+        {
+          "operation": "ExecuteSearchProfile",
+          "rpc": "ExecuteSearchProfile",
+          "request": "ExecuteSearchProfileRequest",
+          "response": "ExecuteSearchProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "search.profile.execute"
+        },
+        {
+          "operation": "ExplainSearchProfile",
+          "rpc": "ExplainSearchProfile",
+          "request": "ExplainSearchProfileRequest",
+          "response": "ExplainSearchProfileResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "retrieval.explain"
+        }
+      ]
+    },
+    {
+      "package": "mycel.client.v1",
+      "service": "QueryService",
+      "proto_file": "mycel/client/v1/query.proto",
+      "operations": [
+        {
+          "operation": "ExecuteGQLWithTypedParameters",
+          "rpc": "ExecuteGQL",
+          "request": "ExecuteGQLRequest",
+          "response": "ExecuteGQLResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "query.run"
+        },
+        {
+          "operation": "ExplainGQLWithTypedParameters",
+          "rpc": "ExplainGQL",
+          "request": "ExplainGQLRequest",
+          "response": "ExplainGQLResponse",
+          "streaming": "unary",
+          "pagination": false,
+          "idempotency": "none",
+          "capability": "query.run"
+        }
+      ]
+    }
+  ]
+}

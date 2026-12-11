@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.client.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/retrieval.proto";
+import "mycel/common/v1/revision.proto";
+
+// RetrievalService initially advertises only exact vector execution and
+// side-effect-free explanation. Lexical, composed and Search Profile RPCs are
+// added only in their owning functional phases.
+service RetrievalService {
+  rpc ExecuteRetrieval(ExecuteRetrievalRequest) returns (ExecuteRetrievalResponse);
+  rpc ExplainRetrieval(ExplainRetrievalRequest) returns (ExplainRetrievalResponse);
+}
+
+// TypedQueryVector carries exact dense Float32 components. vector_float32_le is
+// dimensions IEEE-754 binary32 values in little-endian order. The server
+// resolves and validates the immutable type contract; clients do not supply a
+// structural fingerprint.
+message TypedQueryVector {
+  string embedding_type_id = 1;
+  bytes vector_float32_le = 2;
+}
+
+// NaturalLanguageVectorQuery pins the exact definition and inference profile
+// used to create one ephemeral query vector. query_text and the resulting raw
+// vector never appear in tokens, evidence, diagnostics or logs.
+message NaturalLanguageVectorQuery {
+  string query_text = 1;
+  string embedding_definition_version_id = 2;
+  string inference_profile_version_id = 3;
+}
+
+// VectorQueryInput accepts exactly one branch and defines no precedence rule.
+message VectorQueryInput {
+  oneof query_input {
+    NaturalLanguageVectorQuery text = 1;
+    TypedQueryVector typed_vector = 2;
+  }
+}
+
+message RetrievalEntityRef {
+  mycel.common.v1.EntityKind entity_kind = 1;
+  string entity_id = 2;
+}
+
+message VectorPopulationSelector {
+  string index_id = 1;
+  string index_version_id = 2;
+  repeated string embedding_definition_version_ids = 3;
+  repeated RetrievalEntityRef eligible_entities = 4;
+}
+
+message VectorRetrievalSpec {
+  VectorQueryInput query = 1;
+  VectorPopulationSelector population = 2;
+  uint32 limit = 3;
+  optional double minimum_score = 4;
+  mycel.common.v1.RetrievalPolicy policy = 5;
+}
+
+// RetrievalSpec is intentionally vector-only in Phase 5. Future lexical and
+// composed branches are not declared until they are functional.
+message RetrievalSpec {
+  oneof retrieval {
+    VectorRetrievalSpec vector = 1;
+  }
+}
+
+message ExecuteRetrievalRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  mycel.common.v1.ReadContext read_context = 2;
+  RetrievalSpec retrieval = 3;
+
+  // Stable logical execution identity. Retrying after a provider effect is
+  // permitted only according to structured retry disposition.
+  string retrieval_request_id = 4;
+
+  uint32 page_size = 5;
+
+  // Opaque principal/security/snapshot-bound continuation evidence. It never
+  // contains query text or raw vector bytes.
+  bytes page_token = 6;
+}
+
+message VectorRetrievalEvidence {
+  string embedding_id = 1;
+  string embedding_set_id = 2;
+  string embedding_definition_version_id = 3;
+  string index_id = 4;
+  string index_version_id = 5;
+  string index_generation_id = 6;
+  mycel.common.v1.VectorMetric metric = 7;
+  double raw_metric_value = 8;
+  mycel.common.v1.MetricOrientation raw_metric_orientation = 9;
+}
+
+message RetrievalResult {
+  RetrievalEntityRef entity = 1;
+  double score = 2;
+  uint32 rank = 3;
+  mycel.common.v1.Freshness freshness = 4;
+  VectorRetrievalEvidence vector_evidence = 5;
+}
+
+message RetrievalCursorEvidence {
+  bytes token = 1;
+  google.protobuf.Timestamp expire_time = 2;
+}
+
+message ExecuteRetrievalResponse {
+  repeated RetrievalResult results = 1;
+  mycel.common.v1.RetrievalReadEvidence read_evidence = 2;
+  mycel.common.v1.RetrievalExecutionStatistics execution_statistics = 3;
+  RetrievalCursorEvidence next_page = 4;
+}
+
+message ExplainRetrievalRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  mycel.common.v1.ReadContext read_context = 2;
+  RetrievalSpec retrieval = 3;
+}
+
+enum RetrievalPlanOperatorKind {
+  RETRIEVAL_PLAN_OPERATOR_KIND_UNSPECIFIED = 0;
+  RETRIEVAL_PLAN_OPERATOR_KIND_RESOLVE_QUERY_EMBEDDING = 1;
+  RETRIEVAL_PLAN_OPERATOR_KIND_RESOLVE_EMBEDDINGS = 2;
+  RETRIEVAL_PLAN_OPERATOR_KIND_VECTOR_EXACT_SEARCH = 3;
+  RETRIEVAL_PLAN_OPERATOR_KIND_VECTOR_DELTA_SEARCH = 4;
+  RETRIEVAL_PLAN_OPERATOR_KIND_VECTOR_RERANK = 5;
+  RETRIEVAL_PLAN_OPERATOR_KIND_CANDIDATE_FILTER = 6;
+  RETRIEVAL_PLAN_OPERATOR_KIND_ENTITY_AGGREGATE = 7;
+  RETRIEVAL_PLAN_OPERATOR_KIND_TOP_K = 8;
+}
+
+message RetrievalPlanOperator {
+  string operator_id = 1;
+  RetrievalPlanOperatorKind kind = 2;
+  repeated string input_operator_ids = 3;
+  uint64 estimated_items = 4;
+  uint64 estimated_bytes = 5;
+  map<string, string> properties = 6;
+}
+
+message RetrievalExecutionPrecondition {
+  string code = 1;
+  string description = 2;
+  bool satisfied = 3;
+}
+
+message ExplainRetrievalResponse {
+  repeated RetrievalPlanOperator operators = 1;
+  repeated RetrievalExecutionPrecondition preconditions = 2;
+  mycel.common.v1.RetrievalPolicy requested_policy = 3;
+  mycel.common.v1.RetrievalFallback planned_fallback = 4;
+  string resolved_index_id = 5;
+  string resolved_index_version_id = 6;
+  string resolved_embedding_definition_version_id = 7;
+  string resolved_inference_profile_version_id = 8;
+  bool provider_invocation_required_at_execution = 9;
+  bool executable_in_selected_transaction = 10;
+}

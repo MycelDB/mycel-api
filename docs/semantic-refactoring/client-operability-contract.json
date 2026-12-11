@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "design_baseline": "2.0",
+  "server_compatibility": {
+    "required_fields": [
+      "daemon_build_version",
+      "api_contract_id",
+      "feature_contract_versions",
+      "enabled_services",
+      "gql_retrieval_extension_version",
+      "planner_resource_policy_version"
+    ],
+    "forbidden_fields": [
+      "credentials",
+      "provider_bodies",
+      "raw_vectors",
+      "resource_inventory",
+      "topology"
+    ],
+    "authorization": "authenticated_principal_no_cluster_admin_required",
+    "client_behavior": "fail_closed_before_mutation"
+  },
+  "long_running_operation": {
+    "required_fields": [
+      "operation_id",
+      "operation_type",
+      "scope",
+      "target",
+      "state",
+      "progress",
+      "cancellable",
+      "logical_intent_revision",
+      "node_progress",
+      "terminal_error",
+      "watch_cursor"
+    ],
+    "states": [
+      "PENDING",
+      "RUNNING",
+      "WAITING_FOR_CONFIRMATION",
+      "SUCCEEDED",
+      "FAILED",
+      "CANCELLED"
+    ],
+    "watch_contract": {
+      "resumable": true,
+      "monotonic_event_sequence": true,
+      "terminal_state_retained": true
+    }
+  },
+  "versioned_resource_introspection": {
+    "parameter_fields": [
+      "name",
+      "type",
+      "required",
+      "has_default",
+      "default_value",
+      "sensitive",
+      "write_only"
+    ],
+    "resource_fields": [
+      "resource_id",
+      "version_id",
+      "etag",
+      "lifecycle",
+      "activation",
+      "readiness",
+      "validation_diagnostics",
+      "resolved_dependencies",
+      "structural_fingerprint",
+      "usage_references"
+    ],
+    "lifecycle_states": [
+      "ACTIVE",
+      "DEPRECATED",
+      "RETIRED",
+      "DELETED"
+    ]
+  },
+  "sensitive_input_policy": {
+    "credential_secret": "write_only_never_returned",
+    "query_text": "memory_only_not_in_tokens_operations_logs_or_diagnostics",
+    "raw_vector": "memory_only_not_in_tokens_operations_logs_or_diagnostics",
+    "provider_body": "never_exposed"
+  }
+}

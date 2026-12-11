@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/retrieval.proto";
+import "mycel/common/v1/revision.proto";
+
+// AdminIndexService owns replicated logical index definitions and immutable
+// versions. Physical generations are replica-local, rebuildable artifacts.
+service AdminIndexService {
+  rpc CreateIndex(CreateIndexRequest) returns (CreateIndexResponse);
+  rpc GetIndex(GetIndexRequest) returns (GetIndexResponse);
+  rpc ListIndexes(ListIndexesRequest) returns (ListIndexesResponse);
+  rpc CreateIndexVersion(CreateIndexVersionRequest) returns (CreateIndexVersionResponse);
+  rpc GetIndexVersion(GetIndexVersionRequest) returns (GetIndexVersionResponse);
+  rpc ListIndexVersions(ListIndexVersionsRequest) returns (ListIndexVersionsResponse);
+  rpc ActivateIndexVersion(ActivateIndexVersionRequest) returns (ActivateIndexVersionResponse);
+  rpc DeprecateIndexVersion(DeprecateIndexVersionRequest) returns (DeprecateIndexVersionResponse);
+  rpc ReactivateIndexVersion(ReactivateIndexVersionRequest) returns (ReactivateIndexVersionResponse);
+  rpc RetireIndexVersion(RetireIndexVersionRequest) returns (RetireIndexVersionResponse);
+  rpc DeleteIndex(DeleteIndexRequest) returns (DeleteIndexResponse);
+  rpc ListIndexUsage(ListIndexUsageRequest) returns (ListIndexUsageResponse);
+  rpc GetIndexGeneration(GetIndexGenerationRequest) returns (GetIndexGenerationResponse);
+  rpc ListIndexGenerations(ListIndexGenerationsRequest) returns (ListIndexGenerationsResponse);
+}
+
+enum IndexKind {
+  INDEX_KIND_UNSPECIFIED = 0;
+  INDEX_KIND_VECTOR = 1;
+  INDEX_KIND_LEXICAL = 2;
+}
+
+enum IndexVersionLifecycle {
+  INDEX_VERSION_LIFECYCLE_UNSPECIFIED = 0;
+  INDEX_VERSION_LIFECYCLE_PREPARING = 1;
+  INDEX_VERSION_LIFECYCLE_ACTIVE = 2;
+  INDEX_VERSION_LIFECYCLE_DEPRECATED = 3;
+  INDEX_VERSION_LIFECYCLE_RETIRED = 4;
+  INDEX_VERSION_LIFECYCLE_DELETED = 5;
+}
+
+enum IndexAlgorithm {
+  INDEX_ALGORITHM_UNSPECIFIED = 0;
+  INDEX_ALGORITHM_FLAT = 1;
+  INDEX_ALGORITHM_HNSW = 2;
+}
+
+enum IndexGenerationState {
+  INDEX_GENERATION_STATE_UNSPECIFIED = 0;
+  INDEX_GENERATION_STATE_BUILDING = 1;
+  INDEX_GENERATION_STATE_CATCHING_UP = 2;
+  INDEX_GENERATION_STATE_READY = 3;
+  INDEX_GENERATION_STATE_SERVING = 4;
+  INDEX_GENERATION_STATE_SUPERSEDED = 5;
+  INDEX_GENERATION_STATE_FAILED = 6;
+}
+
+enum IndexPartitionMode {
+  INDEX_PARTITION_MODE_UNSPECIFIED = 0;
+  INDEX_PARTITION_MODE_SINGLE = 1;
+  INDEX_PARTITION_MODE_FIELD = 2;
+}
+
+enum MissingPartitionValuePolicy {
+  MISSING_PARTITION_VALUE_POLICY_UNSPECIFIED = 0;
+  MISSING_PARTITION_VALUE_POLICY_REJECT = 1;
+  MISSING_PARTITION_VALUE_POLICY_DEFAULT_PARTITION = 2;
+}
+
+message IndexMembershipDefinition {
+  repeated string embedding_definition_version_ids = 1;
+}
+
+message IndexPartitionDefinition {
+  IndexPartitionMode mode = 1;
+  string field_id = 2;
+  MissingPartitionValuePolicy missing_value_policy = 3;
+  string default_partition_key = 4;
+}
+
+message IndexSecurityPopulationBinding {
+  string security_population_id = 1;
+  string security_population_version_id = 2;
+  bytes membership_policy_fingerprint = 3;
+}
+
+// HnswConstructionConfiguration is immutable index-version structure. Omitted
+// values are resolved to explicit server defaults before the version's
+// structural fingerprint is computed and returned.
+message HnswConstructionConfiguration {
+  // maximum_connections is HNSW M. The accepted range is 4 through 64 and the
+  // initial default is 16.
+  optional uint32 maximum_connections = 1;
+  // construction_effort is HNSW efConstruction. The accepted range is 16
+  // through 4,096, must be at least maximum_connections and initially defaults
+  // to 200.
+  optional uint32 construction_effort = 2;
+}
+
+message VectorIndexConfiguration {
+  string embedding_type_id = 1;
+  bytes embedding_type_fingerprint = 2;
+  mycel.common.v1.VectorMetric metric = 3;
+  repeated IndexAlgorithm permitted_algorithms = 4;
+  // hnsw is present only when INDEX_ALGORITHM_HNSW is permitted. Changing its
+  // resolved values creates a new immutable index version.
+  HnswConstructionConfiguration hnsw = 5;
+}
+
+message Index {
+  string index_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  IndexKind kind = 6;
+  string active_version_id = 7;
+  bytes etag = 8;
+  map<string, string> labels = 9;
+  google.protobuf.Timestamp create_time = 10;
+  google.protobuf.Timestamp update_time = 11;
+  google.protobuf.Timestamp delete_time = 12;
+}
+
+message IndexVersion {
+  string index_version_id = 1;
+  string index_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  IndexKind kind = 5;
+  IndexMembershipDefinition membership = 6;
+  IndexPartitionDefinition partitioning = 7;
+  VectorIndexConfiguration vector_configuration = 8;
+  IndexSecurityPopulationBinding security_population = 9;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 10;
+  bytes structural_fingerprint = 11;
+  IndexVersionLifecycle lifecycle = 12;
+  mycel.common.v1.ResourceReadiness readiness = 13;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 14;
+  mycel.common.v1.DomainRevision activation_revision = 15;
+  bytes etag = 16;
+  google.protobuf.Timestamp create_time = 17;
+  google.protobuf.Timestamp update_time = 18;
+}
+
+// IndexGeneration contains no local path, segment or physical slot.
+message IndexGeneration {
+  string index_generation_id = 1;
+  string index_version_id = 2;
+  string partition_key = 3;
+  uint64 node_id = 4;
+  IndexAlgorithm algorithm = 5;
+  IndexGenerationState state = 6;
+  mycel.common.v1.DomainRevision build_revision = 7;
+  mycel.common.v1.DomainRevision applied_revision = 8;
+  mycel.common.v1.DomainRevision durable_revision = 9;
+  uint64 entry_count = 10;
+  uint64 storage_bytes = 11;
+  bytes manifest_digest = 12;
+  IndexSecurityPopulationBinding security_population = 13;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 14;
+  google.protobuf.Timestamp create_time = 15;
+  google.protobuf.Timestamp update_time = 16;
+}
+
+message CreateIndexRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  IndexKind kind = 6;
+  map<string, string> labels = 7;
+  string idempotency_key = 8;
+}
+
+message CreateIndexResponse {
+  Index index = 1;
+}
+
+message GetIndexRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+}
+
+message GetIndexResponse {
+  Index index = 1;
+}
+
+message ListIndexesRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  repeated IndexKind kind = 2;
+  bool include_deleted = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListIndexesResponse {
+  repeated Index indexes = 1;
+  string next_page_token = 2;
+}
+
+message CreateIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  string index_version_id = 3;
+  IndexMembershipDefinition membership = 4;
+  IndexPartitionDefinition partitioning = 5;
+  VectorIndexConfiguration vector_configuration = 6;
+  IndexSecurityPopulationBinding security_population = 7;
+  mycel.common.v1.EtagPrecondition index_precondition = 8;
+  string idempotency_key = 9;
+}
+
+message CreateIndexVersionResponse {
+  IndexVersion index_version = 1;
+  mycel.common.v1.LongRunningOperation build_operation = 2;
+}
+
+message GetIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_version_id = 2;
+}
+
+message GetIndexVersionResponse {
+  IndexVersion index_version = 1;
+}
+
+message ListIndexVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  repeated IndexVersionLifecycle lifecycle = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListIndexVersionsResponse {
+  repeated IndexVersion index_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateIndexVersionResponse {
+  Index index = 1;
+  IndexVersion index_version = 2;
+  string predecessor_index_version_id = 3;
+  mycel.common.v1.DomainRevision activation_revision = 4;
+}
+
+message DeprecateIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_version_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message DeprecateIndexVersionResponse {
+  IndexVersion index_version = 1;
+}
+
+message ReactivateIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ReactivateIndexVersionResponse {
+  IndexVersion index_version = 1;
+}
+
+message RetireIndexVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireIndexVersionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message DeleteIndexRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteIndexResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListIndexUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  string index_version_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListIndexUsageResponse {
+  repeated mycel.common.v1.UsageReference usage = 1;
+  string next_page_token = 2;
+}
+
+message GetIndexGenerationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_generation_id = 2;
+  uint64 node_id = 3;
+}
+
+message GetIndexGenerationResponse {
+  IndexGeneration index_generation = 1;
+}
+
+message ListIndexGenerationsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string index_id = 2;
+  string index_version_id = 3;
+  string partition_key = 4;
+  repeated IndexGenerationState state = 5;
+  uint64 node_id = 6;
+  int32 page_size = 7;
+  string page_token = 8;
+}
+
+message ListIndexGenerationsResponse {
+  repeated IndexGeneration index_generations = 1;
+  string next_page_token = 2;
+}

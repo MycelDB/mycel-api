@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/inference.proto";
+import "mycel/common/v1/inference_control.proto";
+
+service AdminInferenceAttemptService {
+  rpc GetInferenceAttempt(GetInferenceAttemptRequest) returns (GetInferenceAttemptResponse);
+  rpc ListInferenceAttempts(ListInferenceAttemptsRequest) returns (ListInferenceAttemptsResponse);
+  rpc WatchInferenceAttempts(WatchInferenceAttemptsRequest) returns (stream WatchInferenceAttemptsResponse);
+}
+
+message InferenceAttempt {
+  string inference_attempt_id = 1;
+  string request_id = 2;
+  string duplicate_of_attempt_id = 3;
+  mycel.common.v1.ResourceScope resource_scope = 4;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 5;
+  mycel.common.v1.InferenceOperation operation = 6;
+  mycel.common.v1.InferenceWorkloadMode usage_mode = 7;
+  mycel.common.v1.InferenceAttemptState state = 8;
+  string inference_profile_version_id = 9;
+  string endpoint_version_id = 10;
+  string model_version_id = 11;
+  string capability_version_id = 12;
+  string inference_credential_id = 13;
+  string credential_grant_id = 14;
+  string authorization_policy_id = 15;
+  string budget_policy_version_id = 16;
+  string budget_reservation_id = 17;
+  uint64 sequence = 18;
+  bool provider_start_fenced = 19;
+  bool usage_known = 20;
+  bool outcome_known = 21;
+  bool provider_duration_known = 22;
+  int64 input_tokens = 23;
+  int64 output_tokens = 24;
+  int64 provider_millis = 25;
+  int64 charged_cost_micros = 26;
+  string provider_request_id = 27;
+  string error_reason = 28;
+  map<string, string> sanitized_evidence = 29;
+  bytes authorization_revision = 30;
+  google.protobuf.Timestamp admitted_time = 31;
+  google.protobuf.Timestamp provider_start_time = 32;
+  google.protobuf.Timestamp completed_time = 33;
+  google.protobuf.Timestamp update_time = 34;
+  string price_definition_version_id = 35;
+  int64 reserved_cost_micros = 36;
+}
+
+message InferenceAttemptWatchCursor {
+  uint64 sequence = 1;
+  bytes token = 2;
+  google.protobuf.Timestamp expire_time = 3;
+}
+
+message GetInferenceAttemptRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_attempt_id = 2;
+}
+
+message GetInferenceAttemptResponse {
+  InferenceAttempt attempt = 1;
+}
+
+message ListInferenceAttemptsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  repeated mycel.common.v1.InferenceAttemptState state = 4;
+  string inference_profile_version_id = 5;
+  string request_id = 6;
+  google.protobuf.Timestamp create_time_at_or_after = 7;
+  google.protobuf.Timestamp create_time_before = 8;
+}
+
+message ListInferenceAttemptsResponse {
+  repeated InferenceAttempt attempts = 1;
+  string next_page_token = 2;
+}
+
+message WatchInferenceAttemptsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  InferenceAttemptWatchCursor cursor = 2;
+  repeated mycel.common.v1.InferenceAttemptState state = 3;
+}
+
+message WatchInferenceAttemptsResponse {
+  InferenceAttempt attempt = 1;
+  InferenceAttemptWatchCursor cursor = 2;
+}
