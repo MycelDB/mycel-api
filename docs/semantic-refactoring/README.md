@@ -8,7 +8,10 @@ embedding-set and derived-data contracts, and the Phase 5 index, exact-vector
 retrieval, policy/evidence and retrieval-maintenance contracts. The
 [`phase-6-api-gap-audit.md`](phase-6-api-gap-audit.md) records which approximate
 vector contracts are already sufficient and the one additive HNSW construction
-configuration required before Phase 6 daemon enablement. Later-phase target
+configuration required before Phase 6 daemon enablement. The
+[`phase-7-api-gap-audit.md`](phase-7-api-gap-audit.md) records the additive typed
+lexical expression, ranking and immutable index-configuration contract while
+keeping lexical retrieval execution deferred to Phase 8. Later-phase target
 services and retrieval variants remain planning goldens until their owning
 protobuf tranche lands.
 
@@ -32,6 +35,10 @@ protobuf tranche lands.
 - `phase-6-api-gap-audit.md` freezes the Phase 6 additive-contract verdict and
   rejects ANN-specific services, coverage policies, physical graph exposure and
   unbounded caller-controlled search effort.
+- `phase-7-api-gap-audit.md` freezes typed TERM/AND/OR/NOT/PHRASE/FIELD/KEYWORD
+  expression structure, BM25/BM25F ranking configuration, stable lexical field
+  identities and immutable lexical index membership/configuration without
+  advertising the Phase 8 execution branch early.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
@@ -44,6 +51,8 @@ capability versions; attempts expose only the pinned price-version identity and
 integer reserved/charged cost evidence. Phase 5 exposes exact Float32 query
 vectors only as little-endian bytes, keeps freshness/coverage/accuracy/partial
 policies independent, reports per-path revisions without collapsing evidence,
-and leaves lexical, composed and Search Profile retrieval unadvertised until
-their owning phases. Protobuf field numbers and file decomposition remain
+and leaves lexical execution, composed and Search Profile retrieval
+unadvertised until their owning phases. Phase 7 publishes reusable structured
+lexical expressions and immutable configuration only; `RetrievalSpec` remains
+vector-only until Phase 8. Protobuf field numbers and file decomposition remain
 implementation details until the owning API tranche.

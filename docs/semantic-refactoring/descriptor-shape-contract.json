@@ -66,6 +66,28 @@
     "construction_effort_at_least_maximum_connections": true,
     "runtime_search_effort_excluded": true
   },
+  "phase7_lexical": {
+    "expression_message": "mycel.common.v1.LexicalExpression",
+    "expression_oneof": "expression",
+    "expression_branches": [
+      "term",
+      "and_expression",
+      "or_expression",
+      "not_expression",
+      "phrase",
+      "field",
+      "keyword"
+    ],
+    "field_identity": "lexical_field_id",
+    "display_path_identity_forbidden": true,
+    "not_requires_eligible_universe": true,
+    "phrase_cross_field_forbidden": true,
+    "ranking_message": "mycel.common.v1.LexicalRankingConfiguration",
+    "ranking_algorithms": ["BM25", "BM25F"],
+    "index_configuration_message": "mycel.admin.v1.LexicalIndexConfiguration",
+    "immutable_index_analyzer_versions": true,
+    "retrieval_execution_deferred_to_phase8": true
+  },
   "pagination_binding": [
     "request_digest",
     "read_context",

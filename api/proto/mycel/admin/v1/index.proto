@@ -6,6 +6,8 @@ package mycel.admin.v1;
 
 import "google/protobuf/timestamp.proto";
 import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/lexical.proto";
 import "mycel/common/v1/operation.proto";
 import "mycel/common/v1/retrieval.proto";
 import "mycel/common/v1/revision.proto";
@@ -48,6 +50,7 @@ enum IndexAlgorithm {
   INDEX_ALGORITHM_UNSPECIFIED = 0;
   INDEX_ALGORITHM_FLAT = 1;
   INDEX_ALGORITHM_HNSW = 2;
+  INDEX_ALGORITHM_LEXICAL_NATIVE = 3;
 }
 
 enum IndexGenerationState {
@@ -74,6 +77,33 @@ enum MissingPartitionValuePolicy {
 
 message IndexMembershipDefinition {
   repeated string embedding_definition_version_ids = 1;
+  repeated LexicalDocumentProjection lexical_projections = 2;
+}
+
+// LexicalDocumentProjection defines one stable logical lexical document emitted
+// for an owning entity. projection_id is immutable within the index version.
+message LexicalDocumentProjection {
+  string projection_id = 1;
+  mycel.common.v1.EntityKind entity_kind = 2;
+  repeated LexicalFieldConfiguration fields = 3;
+}
+
+// LexicalFieldConfiguration maps one catalog-issued stable source field (or
+// stable permissive wildcard projection identity) into one stable lexical field
+// identity. Multiple lexical fields may reference the same source field.
+message LexicalFieldConfiguration {
+  string lexical_field_id = 1;
+  string source_field_id = 2;
+  string index_analyzer_version_id = 3;
+  string search_analyzer_version_id = 4;
+  bool emit_positions = 5;
+  bool emit_offsets = 6;
+}
+
+// LexicalIndexConfiguration contains immutable lexical index-version structure.
+// Query-time compatible ranking overrides do not create a new index version.
+message LexicalIndexConfiguration {
+  mycel.common.v1.LexicalRankingConfiguration default_ranking = 1;
 }
 
 message IndexPartitionDefinition {
@@ -146,6 +176,7 @@ message IndexVersion {
   bytes etag = 16;
   google.protobuf.Timestamp create_time = 17;
   google.protobuf.Timestamp update_time = 18;
+  LexicalIndexConfiguration lexical_configuration = 19;
 }
 
 // IndexGeneration contains no local path, segment or physical slot.
@@ -215,6 +246,7 @@ message CreateIndexVersionRequest {
   IndexSecurityPopulationBinding security_population = 7;
   mycel.common.v1.EtagPrecondition index_precondition = 8;
   string idempotency_key = 9;
+  LexicalIndexConfiguration lexical_configuration = 10;
 }
 
 message CreateIndexVersionResponse {

@@ -195,6 +195,39 @@ def validate_descriptor_shape() -> None:
     if hnsw.get("construction_effort") != {"minimum": 16, "maximum": 4096, "default": 200}:
         raise AssertionError("HNSW construction-effort contract changed")
 
+    lexical = contract.get("phase7_lexical", {})
+    if lexical.get("expression_message") != "mycel.common.v1.LexicalExpression":
+        raise AssertionError("Phase 7 lexical expressions must be owned by mycel.common.v1")
+    if lexical.get("expression_oneof") != "expression":
+        raise AssertionError("Phase 7 lexical expression must use the expression oneof")
+    if lexical.get("expression_branches") != [
+        "term",
+        "and_expression",
+        "or_expression",
+        "not_expression",
+        "phrase",
+        "field",
+        "keyword",
+    ]:
+        raise AssertionError("Phase 7 lexical expression branches changed")
+    if lexical.get("field_identity") != "lexical_field_id":
+        raise AssertionError("Phase 7 lexical fields must use stable lexical_field_id")
+    for key in (
+        "display_path_identity_forbidden",
+        "not_requires_eligible_universe",
+        "phrase_cross_field_forbidden",
+        "immutable_index_analyzer_versions",
+        "retrieval_execution_deferred_to_phase8",
+    ):
+        if lexical.get(key) is not True:
+            raise AssertionError(f"Phase 7 lexical invariant {key} changed")
+    if lexical.get("ranking_message") != "mycel.common.v1.LexicalRankingConfiguration":
+        raise AssertionError("Phase 7 lexical ranking message changed")
+    if lexical.get("ranking_algorithms") != ["BM25", "BM25F"]:
+        raise AssertionError("Phase 7 lexical ranking algorithms changed")
+    if lexical.get("index_configuration_message") != "mycel.admin.v1.LexicalIndexConfiguration":
+        raise AssertionError("Phase 7 lexical index configuration message changed")
+
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
 
@@ -763,6 +796,146 @@ def validate_phase6_proto_shapes() -> None:
         raise AssertionError(f"{relative}: VectorIndexConfiguration.hnsw must use field 5")
 
 
+def validate_phase7_proto_shapes() -> None:
+    lexical_relative = "mycel/common/v1/lexical.proto"
+    lexical_text = proto_text(lexical_relative)
+
+    expression = re.search(
+        r"message\s+LexicalExpression\s*\{(?P<body>.*?)\n\}",
+        lexical_text,
+        re.DOTALL,
+    )
+    if expression is None or "oneof expression" not in expression.group("body"):
+        raise AssertionError(f"{lexical_relative}: LexicalExpression must use expression oneof")
+    expression_fields = {
+        "term": "LexicalTermExpression",
+        "and_expression": "LexicalBooleanExpression",
+        "or_expression": "LexicalBooleanExpression",
+        "not_expression": "LexicalNotExpression",
+        "phrase": "LexicalPhraseExpression",
+        "field": "LexicalFieldExpression",
+        "keyword": "LexicalKeywordExpression",
+    }
+    for name, type_name in expression_fields.items():
+        if re.search(
+            rf"\b{re.escape(type_name)}\s+{re.escape(name)}\s*=\s*\d+\s*;",
+            expression.group("body"),
+        ) is None:
+            raise AssertionError(f"{lexical_relative}: LexicalExpression is missing {name}")
+
+    require_proto_fields(
+        lexical_relative,
+        "LexicalFieldExpression",
+        {"lexical_field_id": "string", "child": "LexicalExpression"},
+    )
+    require_proto_fields(
+        lexical_relative,
+        "LexicalKeywordExpression",
+        {"lexical_field_id": "string", "value": "string"},
+    )
+    for symbol in (
+        "LEXICAL_RANKING_ALGORITHM_BM25",
+        "LEXICAL_RANKING_ALGORITHM_BM25F",
+    ):
+        if symbol not in lexical_text:
+            raise AssertionError(f"{lexical_relative}: missing {symbol}")
+    ranking = re.search(
+        r"message\s+LexicalRankingConfiguration\s*\{(?P<body>.*?)\n\}",
+        lexical_text,
+        re.DOTALL,
+    )
+    if ranking is None:
+        raise AssertionError(f"{lexical_relative}: missing LexicalRankingConfiguration")
+    ranking_body = ranking.group("body")
+    for field in ("k1", "b"):
+        if re.search(rf"\boptional\s+double\s+{field}\s*=\s*\d+\s*;", ranking_body) is None:
+            raise AssertionError(f"{lexical_relative}: ranking {field} must be optional double")
+    if re.search(r"\brepeated\s+LexicalFieldRanking\s+fields\s*=\s*\d+\s*;", ranking_body) is None:
+        raise AssertionError(f"{lexical_relative}: ranking fields must be repeated LexicalFieldRanking")
+
+    index_relative = "mycel/admin/v1/index.proto"
+    index_text = proto_text(index_relative)
+    membership = re.search(
+        r"message\s+IndexMembershipDefinition\s*\{(?P<body>.*?)\n\}",
+        index_text,
+        re.DOTALL,
+    )
+    if membership is None or re.search(
+        r"\brepeated\s+LexicalDocumentProjection\s+lexical_projections\s*=\s*2\s*;",
+        membership.group("body"),
+    ) is None:
+        raise AssertionError(f"{index_relative}: lexical projection membership must use field 2")
+    require_proto_fields(
+        index_relative,
+        "LexicalDocumentProjection",
+        {
+            "projection_id": "string",
+            "entity_kind": "mycel.common.v1.EntityKind",
+        },
+    )
+    projection = re.search(
+        r"message\s+LexicalDocumentProjection\s*\{(?P<body>.*?)\n\}",
+        index_text,
+        re.DOTALL,
+    )
+    if projection is None or re.search(
+        r"\brepeated\s+LexicalFieldConfiguration\s+fields\s*=\s*3\s*;",
+        projection.group("body"),
+    ) is None:
+        raise AssertionError(f"{index_relative}: lexical document projection fields changed")
+    require_proto_fields(
+        index_relative,
+        "LexicalFieldConfiguration",
+        {
+            "lexical_field_id": "string",
+            "source_field_id": "string",
+            "index_analyzer_version_id": "string",
+            "search_analyzer_version_id": "string",
+            "emit_positions": "bool",
+            "emit_offsets": "bool",
+        },
+    )
+    require_proto_fields(
+        index_relative,
+        "LexicalIndexConfiguration",
+        {"default_ranking": "mycel.common.v1.LexicalRankingConfiguration"},
+    )
+    require_proto_fields(
+        index_relative,
+        "IndexVersion",
+        {"lexical_configuration": "LexicalIndexConfiguration"},
+    )
+    require_proto_fields(
+        index_relative,
+        "CreateIndexVersionRequest",
+        {"lexical_configuration": "LexicalIndexConfiguration"},
+    )
+    if "INDEX_ALGORITHM_LEXICAL_NATIVE = 3;" not in index_text:
+        raise AssertionError(f"{index_relative}: missing native lexical algorithm identity")
+
+    retrieval_text = proto_text("mycel/client/v1/retrieval.proto")
+    retrieval_spec = re.search(
+        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if retrieval_spec is None or re.search(r"\blexical\s*=\s*\d+\s*;", retrieval_spec.group("body")):
+        raise AssertionError("retrieval.proto: lexical execution must remain deferred to Phase 8")
+
+    for text, relative in ((lexical_text, lexical_relative), (index_text, index_relative)):
+        for forbidden_field in (
+            "file_path",
+            "segment_id",
+            "slot",
+            "offset",
+            "physical_location",
+            "posting_offset",
+            "dictionary_offset",
+        ):
+            if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", text):
+                raise AssertionError(f"{relative}: public physical field {forbidden_field} is forbidden")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -911,6 +1084,7 @@ def main() -> None:
     validate_phase4_proto_shapes()
     validate_phase5_proto_shapes()
     validate_phase6_proto_shapes()
+    validate_phase7_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()
