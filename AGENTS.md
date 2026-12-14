@@ -59,14 +59,16 @@ make format
 make test
 ```
 
-For compatibility-sensitive changes, also run the agreed breaking-change check, for example:
-
-```sh
-make breaking BREAKING_AGAINST=<baseline>
-```
+`make test` runs Buf lint, formatting, and semantic contract checks. It does not run breaking-change detection or downstream generation. For protobuf or Buf compatibility configuration changes, record the agreed baseline and run `make breaking BREAKING_AGAINST=…` using the [API release procedure](docs/operations/release.md). Run relevant consumer checks for changes to generated interfaces or public behavior.
 
 Report exactly which commands were run and their results.
 
 ## Documentation
 
 When public API behavior changes, update the README or related docs in the same change. Do not leave branch-specific migration notes in the README unless the branch context is intentionally part of the current documentation.
+
+## Releases
+
+Follow the [API release procedure](docs/operations/release.md) and the coordinated Mycel release runbook ([Mycel #442](https://github.com/MycelDB/mycel/issues/442) tracks that runbook; the issue is not the procedure).
+
+API tags identify immutable contract revisions. An API release does not release the daemon, SDKs, or Console. Get explicit maintainer approval for release writes, including source promotion, tag pushes, and GitHub Release publication. Never move a published tag or overwrite a stable release. If a write may have succeeded, read back remote state before requesting approval for another write.
