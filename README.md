@@ -121,6 +121,13 @@ for the current quota-safe graph/blob metrics, including `graph.logical_bytes`,
 and the distinction between logical quota-safe metrics and diagnostic physical
 observations.
 
+### Bounded predicate negation
+
+The structured query contract adds a recursive `NotExpr` on opt-in methods.
+See [bounded predicate negation](docs/bounded-predicate-negation.md) for
+capability discovery, candidate bounds, and fail-closed client behavior when
+an older daemon does not implement the feature.
+
 ### Channel-specific search queries
 
 `mycel.client.v1.SearchRequest` carries query text only inside the enabled
