@@ -286,6 +286,9 @@ message QueryDiagnostics {
   repeated QueryExecutionPrecondition execution_preconditions = 34;
   bool executable_in_selected_transaction = 35;
   QueryPlanCacheStatistics plan_cache_statistics = 36;
+  string resolved_search_profile_id = 37;
+  string resolved_search_profile_version_id = 38;
+  bytes resolved_search_profile_structural_fingerprint = 39;
 }
 
 message GraphQuery {

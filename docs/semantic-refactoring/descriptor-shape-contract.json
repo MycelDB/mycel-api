@@ -129,6 +129,26 @@
     "read_write_retrieval_rejected": true,
     "explain_side_effect_free": true
   },
+  "phase10_search_profiles": {
+    "admin_service": "mycel.admin.v1.AdminSearchProfileService",
+    "profile_message": "mycel.admin.v1.SearchProfile",
+    "version_message": "mycel.admin.v1.SearchProfileVersion",
+    "validation_plan_message": "mycel.admin.v1.SearchProfileValidationPlan",
+    "runtime_parameter_message": "mycel.client.v1.SearchProfileParameterValue",
+    "retrieval_oneof_branch": "composed",
+    "execute_rpc": "ExecuteSearchProfile",
+    "explain_rpc": "ExplainSearchProfile",
+    "fusion_algorithm": "WEIGHTED_RECIPROCAL_RANK",
+    "default_reciprocal_rank_constant": 60,
+    "profile_inputs_are_parameters": true,
+    "profile_ids_are_structural": true,
+    "active_version_resolves_before_cache_lookup": true,
+    "graph_constraint_is_mandatory": true,
+    "graph_expansion_inherits_score": false,
+    "typed_vector_invokes_provider": false,
+    "read_write_retrieval_rejected": true,
+    "explain_side_effect_free": true
+  },
   "pagination_binding": [
     "request_digest",
     "read_context",

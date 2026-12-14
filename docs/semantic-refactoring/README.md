@@ -16,8 +16,10 @@ execute/explain branch, bounded coverage fields and authorization-safe result
 evidence to the existing retrieval service. The
 [`phase-9-api-gap-audit.md`](phase-9-api-gap-audit.md) replaces untyped GQL
 parameters, removes the transitional semantic predicate, and adds typed query
-retrieval values, resource limits and diagnostics. Search Profile and composed
-retrieval variants remain planning goldens until Phase 10.
+retrieval values, resource limits and diagnostics. The
+[`phase-10-api-gap-audit.md`](phase-10-api-gap-audit.md) adds versioned Search
+Profiles, composed retrieval, graph roles, projection, weighted RRF and bounded
+path evidence.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -51,6 +53,11 @@ retrieval variants remain planning goldens until Phase 10.
   Explain behavior.
 - `phase-9-buf-breaking-report.md` archives the explicitly approved QueryService
   parameter-map and `SemanticSearchExpr` compatibility findings.
+- `phase-10-api-gap-audit.md` freezes the Search Profile lifecycle and validation
+  plan, composed lexical/vector paths, graph roles, common projection, weighted
+  reciprocal-rank fusion, typed runtime parameters and redacted provenance.
+- `phase-10-buf-breaking-report.md` records the additive Phase 10 Buf review with
+  no breaking findings against the Phase 9 branch.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
@@ -63,10 +70,12 @@ capability versions; attempts expose only the pinned price-version identity and
 integer reserved/charged cost evidence. Phase 5 exposes exact Float32 query
 vectors only as little-endian bytes, keeps freshness/coverage/accuracy/partial
 policies independent, reports per-path revisions without collapsing evidence,
-and leaves composed and Search Profile retrieval unadvertised until their owning
-phases. Phase 8 adds lexical execution to `RetrievalSpec` while preserving
+and originally left composed and Search Profile retrieval unadvertised until
+Phase 10. Phase 8 adds lexical execution to `RetrievalSpec` while preserving
 snapshot-complete, security-population and bounded-fallback contracts. Phase 9
 moves GQL retrieval to typed parameters and structural `SEARCH`; the explicitly
-approved breaks are limited to the archived Buf report. Protobuf field numbers
-and file decomposition remain implementation details until the owning API
-tranche.
+approved breaks are limited to the archived Buf report. Phase 10 advertises the
+previously planned Search Profile service and composed/profile execution only
+with their accepted typed, bounded and redacted contracts. Protobuf field
+numbers and file decomposition remain implementation details until the owning
+API tranche.

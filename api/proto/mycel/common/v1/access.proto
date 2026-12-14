@@ -152,6 +152,11 @@ enum Capability {
   CAPABILITY_RETRIEVAL_EXPLAIN = 322;
   CAPABILITY_RETRIEVAL_MAINTENANCE_READ = 323;
   CAPABILITY_RETRIEVAL_MAINTENANCE_MANAGE = 324;
+
+  // Reusable Search Profile catalog and execution capabilities.
+  CAPABILITY_SEARCH_PROFILE_READ = 325;
+  CAPABILITY_SEARCH_PROFILE_MANAGE = 326;
+  CAPABILITY_SEARCH_PROFILE_EXECUTE = 327;
 }
 
 // CapabilityBucket describes the broad context in which a capability is used.

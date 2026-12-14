@@ -298,6 +298,36 @@ def validate_descriptor_shape() -> None:
     if phase9.get("text_contains_ranked") is not False:
         raise AssertionError("Phase 9 TEXT_CONTAINS must remain non-ranked")
 
+    phase10 = contract.get("phase10_search_profiles", {})
+    expected_phase10 = {
+        "admin_service": "mycel.admin.v1.AdminSearchProfileService",
+        "profile_message": "mycel.admin.v1.SearchProfile",
+        "version_message": "mycel.admin.v1.SearchProfileVersion",
+        "validation_plan_message": "mycel.admin.v1.SearchProfileValidationPlan",
+        "runtime_parameter_message": "mycel.client.v1.SearchProfileParameterValue",
+        "retrieval_oneof_branch": "composed",
+        "execute_rpc": "ExecuteSearchProfile",
+        "explain_rpc": "ExplainSearchProfile",
+        "fusion_algorithm": "WEIGHTED_RECIPROCAL_RANK",
+        "default_reciprocal_rank_constant": 60,
+    }
+    for key, value in expected_phase10.items():
+        if phase10.get(key) != value:
+            raise AssertionError(f"Phase 10 Search Profile contract {key} changed")
+    for key in (
+        "profile_inputs_are_parameters",
+        "profile_ids_are_structural",
+        "active_version_resolves_before_cache_lookup",
+        "graph_constraint_is_mandatory",
+        "read_write_retrieval_rejected",
+        "explain_side_effect_free",
+    ):
+        if phase10.get(key) is not True:
+            raise AssertionError(f"Phase 10 Search Profile invariant {key} changed")
+    for key in ("graph_expansion_inherits_score", "typed_vector_invokes_provider"):
+        if phase10.get(key) is not False:
+            raise AssertionError(f"Phase 10 Search Profile invariant {key} changed")
+
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
 
@@ -720,10 +750,6 @@ def validate_phase5_proto_shapes() -> None:
     ):
         if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
             raise AssertionError(f"{retrieval_relative}: missing message {message}")
-    for deferred_rpc in ("ExecuteSearchProfile", "ExplainSearchProfile"):
-        if re.search(rf"\brpc\s+{deferred_rpc}\s*\(", retrieval_text):
-            raise AssertionError(f"{retrieval_relative}: {deferred_rpc} must not be advertised in Phase 5")
-
     vector_input = re.search(
         r"message\s+VectorQueryInput\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
     )
@@ -740,9 +766,9 @@ def validate_phase5_proto_shapes() -> None:
         raise AssertionError("retrieval.proto: RetrievalSpec must use a retrieval oneof")
     if re.search(r"\bVectorRetrievalSpec\s+vector\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
         raise AssertionError("retrieval.proto: Phase 5 RetrievalSpec must expose vector retrieval")
-    for deferred in ("composed", "hybrid", "search_profile"):
-        if re.search(rf"\b{deferred}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
-            raise AssertionError(f"retrieval.proto: deferred {deferred} retrieval is advertised early")
+    for forbidden in ("hybrid", "search_profile"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
+            raise AssertionError(f"retrieval.proto: unsupported {forbidden} retrieval branch is advertised")
 
     require_proto_fields(
         "mycel/client/v1/retrieval.proto",
@@ -1281,6 +1307,96 @@ def validate_phase9_proto_shapes() -> None:
         raise AssertionError(f"Phase 9 query resource reasons are missing: {missing}")
 
 
+def validate_phase10_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    mapped = {item["service"]: item for item in mapping["services"]}
+    service = mapped["AdminSearchProfileService"]
+    relative = service["proto_file"]
+    require_proto_service_rpcs(relative, service["service"], [item["rpc"] for item in service["operations"]])
+    text = proto_text(relative)
+    for operation in service["operations"]:
+        for message in (operation["request"], operation["response"]):
+            if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                raise AssertionError(f"{relative}: missing message {message}")
+        request = re.search(rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        response = re.search(rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if request is None or response is None:
+            raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+        if operation["idempotency"] == "idempotency_key" and not re.search(r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")):
+            raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+        if operation["pagination"]:
+            if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+            if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+            if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    for message in ("SearchProfile", "SearchProfileVersion", "SearchProfileValidationPlan"):
+        if re.search(rf"message\s+{message}\s*\{{", text) is None:
+            raise AssertionError(f"{relative}: missing {message}")
+    require_proto_fields(relative, "SearchProfileVersion", {
+        "search_profile_version_id": "string",
+        "structural_fingerprint": "bytes",
+        "lifecycle": "SearchProfileVersionLifecycle",
+        "activation_revision": "mycel.common.v1.DomainRevision",
+        "etag": "bytes",
+    })
+    require_proto_fields(relative, "SearchProfileValidationPlan", {
+        "validation_plan_id": "string",
+        "profile_structural_fingerprint": "bytes",
+        "validation_digest": "bytes",
+        "valid": "bool",
+    })
+
+    retrieval_relative = mapped["RetrievalService"]["proto_file"]
+    retrieval_text = proto_text(retrieval_relative)
+    require_proto_service_rpcs(retrieval_relative, "RetrievalService", [
+        "ExecuteRetrieval", "ExplainRetrieval", "ExecuteSearchProfile", "ExplainSearchProfile",
+    ])
+    retrieval_spec = re.search(r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL)
+    if retrieval_spec is None or re.search(r"\bComposedRetrievalSpec\s+composed\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
+        raise AssertionError("retrieval.proto: Phase 10 RetrievalSpec must expose composed retrieval")
+    for message in (
+        "ComposedRetrievalSpec",
+        "SearchProfileParameterValue",
+        "ExecuteSearchProfileRequest",
+        "ExecuteSearchProfileResponse",
+        "ExplainSearchProfileRequest",
+        "ExplainSearchProfileResponse",
+        "RetrievalResultPathEvidence",
+        "RetrievalFusionEvidence",
+    ):
+        if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
+            raise AssertionError(f"{retrieval_relative}: missing {message}")
+    if "oneof value" not in re.search(r"message\s+SearchProfileParameterValue\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL).group("body"):
+        raise AssertionError("retrieval.proto: SearchProfileParameterValue must use a value oneof")
+
+    common_catalog = proto_text("mycel/common/v1/catalog.proto")
+    if "PARAMETER_VALUE_TYPE_TYPED_VECTOR" not in common_catalog:
+        raise AssertionError("catalog.proto: typed profile vector parameters are missing")
+    common_retrieval = proto_text("mycel/common/v1/retrieval.proto")
+    if re.search(r"message\s+RetrievalExecutionLimits\s*\{", common_retrieval) is None:
+        raise AssertionError("common retrieval.proto: RetrievalExecutionLimits is missing")
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in ("SEARCH_PROFILE_READ", "SEARCH_PROFILE_MANAGE", "SEARCH_PROFILE_EXECUTE"):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 10 capability {capability}")
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    required_reasons = {
+        "SEARCH_PROFILE_PARAMETER_INVALID",
+        "SEARCH_PROFILE_VALIDATION_STALE",
+        "SEARCH_PROFILE_PRECONDITION_CHANGED",
+        "SEARCH_PROFILE_VERSION_INCOMPATIBLE",
+        "SEARCH_PROFILE_DEPENDENCY_CHANGED",
+        "SEARCH_PROFILE_REQUIRED_PATH_FAILED",
+        "SEARCH_PROFILE_LIFECYCLE_TRANSITION_INVALID",
+    }
+    missing = sorted(required_reasons - reasons)
+    if missing:
+        raise AssertionError(f"Phase 10 Search Profile reasons are missing: {missing}")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -1432,6 +1548,7 @@ def main() -> None:
     validate_phase7_proto_shapes()
     validate_phase8_proto_shapes()
     validate_phase9_proto_shapes()
+    validate_phase10_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()
