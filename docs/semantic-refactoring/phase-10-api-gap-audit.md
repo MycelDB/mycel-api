@@ -82,7 +82,10 @@ SEARCH <alias> USING PROFILE '<profile-id>'
 ```
 
 `SCORE`, `RANK`, `EVIDENCE`, read-write rejection, relevance ordering, cursor
-binding and side-effect-free Explain retain the Phase 9 contracts.
+binding and side-effect-free Explain retain the Phase 9 contracts. Query
+retrieval evidence now carries the same bounded per-path/fusion provenance and
+resolved profile identity as profile RPC results, and query diagnostics expose
+the neutral physical operator sequence used for plan-equivalence checks.
 
 ## Compatibility and validation
 

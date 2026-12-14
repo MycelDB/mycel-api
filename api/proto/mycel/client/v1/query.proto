@@ -289,6 +289,7 @@ message QueryDiagnostics {
   string resolved_search_profile_id = 37;
   string resolved_search_profile_version_id = 38;
   bytes resolved_search_profile_structural_fingerprint = 39;
+  repeated string operators = 40;
 }
 
 message GraphQuery {
@@ -569,6 +570,13 @@ message QueryRetrievalEvidence {
     VectorRetrievalEvidence vector = 3;
     LexicalRetrievalEvidence lexical = 4;
   }
+
+  // Profile retrieval preserves bounded per-path and fusion evidence after
+  // projection and deduplication. Direct retrieval leaves these fields empty.
+  repeated RetrievalResultPathEvidence path_evidence = 5;
+  RetrievalFusionEvidence fusion_evidence = 6;
+  string search_profile_id = 7;
+  string search_profile_version_id = 8;
 }
 
 message PathValue {
