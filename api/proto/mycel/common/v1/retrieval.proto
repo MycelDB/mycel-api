@@ -86,6 +86,13 @@ message CoverageBudget {
   optional uint64 maximum_authoritative_vector_bytes = 4;
   optional uint64 maximum_working_memory_bytes = 5;
   google.protobuf.Duration maximum_wait = 6;
+
+  // Lexical catch-up analyzes only currently authorized source documents.
+  // Defaults and hard ceilings are enforced by server policy; callers may only
+  // lower them.
+  optional uint64 maximum_query_local_lexical_documents = 7;
+  optional uint64 maximum_lexical_source_bytes = 8;
+  optional uint64 maximum_lexical_fallback_documents = 9;
 }
 
 // RetrievalPolicy keeps freshness, coverage, accuracy and partial-result
@@ -115,6 +122,12 @@ message RetrievalPathEvidence {
   uint64 outstanding_work = 12;
   bool partial = 13;
   bool truncated = 14;
+
+  // Lexical coverage evidence contains only bounded work performed for the
+  // authorized read view. It never reports unrestricted corpus counts.
+  uint64 query_local_lexical_documents = 15;
+  uint64 lexical_source_bytes_analyzed = 16;
+  uint64 lexical_fallback_documents_scored = 17;
 }
 
 // RetrievalReadEvidence binds a response to one data snapshot and current
@@ -142,4 +155,7 @@ message RetrievalExecutionStatistics {
   uint64 pending_revisions_processed = 4;
   uint64 retained_memory_bytes = 5;
   google.protobuf.Duration elapsed = 6;
+  uint64 lexical_documents_analyzed = 7;
+  uint64 lexical_source_bytes_read = 8;
+  uint64 postings_decoded = 9;
 }

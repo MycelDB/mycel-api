@@ -46,7 +46,10 @@
       "statistics_revision",
       "fallback",
       "missing_derived_data",
-      "outstanding_work"
+      "outstanding_work",
+      "query_local_lexical_documents",
+      "lexical_source_bytes_analyzed",
+      "lexical_fallback_documents_scored"
     ],
     "collapse_across_paths_forbidden": true
   },
@@ -87,6 +90,27 @@
     "index_configuration_message": "mycel.admin.v1.LexicalIndexConfiguration",
     "immutable_index_analyzer_versions": true,
     "retrieval_execution_deferred_to_phase8": true
+  },
+  "phase8_lexical_retrieval": {
+    "spec_message": "mycel.client.v1.LexicalRetrievalSpec",
+    "retrieval_oneof_branch": "lexical",
+    "population_message": "mycel.client.v1.LexicalPopulationSelector",
+    "population_identity_fields": ["index_id", "index_version_id"],
+    "eligible_universe_field": "eligible_entities",
+    "projection_filter_field": "projection_ids",
+    "result_evidence_message": "mycel.client.v1.LexicalRetrievalEvidence",
+    "stable_document_identity_field": "lexical_document_id",
+    "stable_projection_identity_field": "projection_id",
+    "matched_field_identity": "matched_lexical_field_ids",
+    "raw_terms_in_evidence_forbidden": true,
+    "coverage_budget_fields": [
+      "maximum_query_local_lexical_documents",
+      "maximum_lexical_source_bytes",
+      "maximum_lexical_fallback_documents"
+    ],
+    "snapshot_complete_never_degrades_to_index_only": true,
+    "mixed_acl_result_filtering_forbidden": true,
+    "legacy_translation_required_before_cutover": true
   },
   "pagination_binding": [
     "request_digest",

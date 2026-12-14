@@ -1,6 +1,6 @@
 # Phase 7 API gap audit
 
-Status: Accepted for the Phase 7 additive contract tranche
+Status: Accepted for the Phase 7 additive contract tranche; execution deferral superseded by the Phase 8 contract
 
 Authority: MycelDB Technical Design Baseline 2.1, the semantic retrieval/storage
 refactoring Phase 7 plan, and the Phase 6 closure decision

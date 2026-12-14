@@ -228,6 +228,42 @@ def validate_descriptor_shape() -> None:
     if lexical.get("index_configuration_message") != "mycel.admin.v1.LexicalIndexConfiguration":
         raise AssertionError("Phase 7 lexical index configuration message changed")
 
+    phase8 = contract.get("phase8_lexical_retrieval", {})
+    if phase8.get("spec_message") != "mycel.client.v1.LexicalRetrievalSpec":
+        raise AssertionError("Phase 8 lexical retrieval spec changed")
+    if phase8.get("retrieval_oneof_branch") != "lexical":
+        raise AssertionError("Phase 8 lexical retrieval must use the lexical oneof branch")
+    if phase8.get("population_message") != "mycel.client.v1.LexicalPopulationSelector":
+        raise AssertionError("Phase 8 lexical population selector changed")
+    if phase8.get("population_identity_fields") != ["index_id", "index_version_id"]:
+        raise AssertionError("Phase 8 lexical population identity changed")
+    if phase8.get("eligible_universe_field") != "eligible_entities":
+        raise AssertionError("Phase 8 lexical eligible universe changed")
+    if phase8.get("projection_filter_field") != "projection_ids":
+        raise AssertionError("Phase 8 lexical projection filter changed")
+    if phase8.get("result_evidence_message") != "mycel.client.v1.LexicalRetrievalEvidence":
+        raise AssertionError("Phase 8 lexical result evidence changed")
+    if phase8.get("stable_document_identity_field") != "lexical_document_id":
+        raise AssertionError("Phase 8 lexical document identity changed")
+    if phase8.get("stable_projection_identity_field") != "projection_id":
+        raise AssertionError("Phase 8 lexical projection identity changed")
+    if phase8.get("matched_field_identity") != "matched_lexical_field_ids":
+        raise AssertionError("Phase 8 lexical matched-field evidence changed")
+    if phase8.get("coverage_budget_fields") != [
+        "maximum_query_local_lexical_documents",
+        "maximum_lexical_source_bytes",
+        "maximum_lexical_fallback_documents",
+    ]:
+        raise AssertionError("Phase 8 lexical coverage budget changed")
+    for key in (
+        "raw_terms_in_evidence_forbidden",
+        "snapshot_complete_never_degrades_to_index_only",
+        "mixed_acl_result_filtering_forbidden",
+        "legacy_translation_required_before_cutover",
+    ):
+        if phase8.get(key) is not True:
+            raise AssertionError(f"Phase 8 lexical invariant {key} changed")
+
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
 
@@ -670,7 +706,7 @@ def validate_phase5_proto_shapes() -> None:
         raise AssertionError("retrieval.proto: RetrievalSpec must use a retrieval oneof")
     if re.search(r"\bVectorRetrievalSpec\s+vector\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
         raise AssertionError("retrieval.proto: Phase 5 RetrievalSpec must expose vector retrieval")
-    for deferred in ("lexical", "composed", "hybrid", "search_profile"):
+    for deferred in ("composed", "hybrid", "search_profile"):
         if re.search(rf"\b{deferred}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
             raise AssertionError(f"retrieval.proto: deferred {deferred} retrieval is advertised early")
 
@@ -913,15 +949,6 @@ def validate_phase7_proto_shapes() -> None:
     if "INDEX_ALGORITHM_LEXICAL_NATIVE = 3;" not in index_text:
         raise AssertionError(f"{index_relative}: missing native lexical algorithm identity")
 
-    retrieval_text = proto_text("mycel/client/v1/retrieval.proto")
-    retrieval_spec = re.search(
-        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}",
-        retrieval_text,
-        re.DOTALL,
-    )
-    if retrieval_spec is None or re.search(r"\blexical\s*=\s*\d+\s*;", retrieval_spec.group("body")):
-        raise AssertionError("retrieval.proto: lexical execution must remain deferred to Phase 8")
-
     for text, relative in ((lexical_text, lexical_relative), (index_text, index_relative)):
         for forbidden_field in (
             "file_path",
@@ -934,6 +961,154 @@ def validate_phase7_proto_shapes() -> None:
         ):
             if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", text):
                 raise AssertionError(f"{relative}: public physical field {forbidden_field} is forbidden")
+
+
+def validate_phase8_proto_shapes() -> None:
+    retrieval_relative = "mycel/client/v1/retrieval.proto"
+    retrieval_text = proto_text(retrieval_relative)
+    retrieval_spec = re.search(
+        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if retrieval_spec is None or re.search(
+        r"\bLexicalRetrievalSpec\s+lexical\s*=\s*2\s*;",
+        retrieval_spec.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical retrieval must use branch 2")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalPopulationSelector",
+        {"index_id": "string", "index_version_id": "string"},
+    )
+    population = re.search(
+        r"message\s+LexicalPopulationSelector\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if population is None:
+        raise AssertionError(f"{retrieval_relative}: missing LexicalPopulationSelector")
+    if re.search(r"\brepeated\s+string\s+projection_ids\s*=\s*3\s*;", population.group("body")) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical projection filter changed")
+    if re.search(
+        r"\brepeated\s+RetrievalEntityRef\s+eligible_entities\s*=\s*4\s*;",
+        population.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical eligible universe changed")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalRetrievalSpec",
+        {
+            "expression": "mycel.common.v1.LexicalExpression",
+            "population": "LexicalPopulationSelector",
+            "ranking": "mycel.common.v1.LexicalRankingConfiguration",
+            "limit": "uint32",
+            "policy": "mycel.common.v1.RetrievalPolicy",
+        },
+    )
+    lexical_spec = re.search(
+        r"message\s+LexicalRetrievalSpec\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if lexical_spec is None or re.search(
+        r"\boptional\s+double\s+minimum_score\s*=\s*5\s*;",
+        lexical_spec.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical minimum score changed")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalRetrievalEvidence",
+        {
+            "lexical_document_id": "string",
+            "projection_id": "string",
+            "index_id": "string",
+            "index_version_id": "string",
+            "index_generation_id": "string",
+            "ranking_algorithm": "mycel.common.v1.LexicalRankingAlgorithm",
+        },
+    )
+    lexical_evidence = re.search(
+        r"message\s+LexicalRetrievalEvidence\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if lexical_evidence is None or re.search(
+        r"\brepeated\s+string\s+matched_lexical_field_ids\s*=\s*7\s*;",
+        lexical_evidence.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical matched-field evidence changed")
+    for forbidden in ("matched_terms", "query_text", "source_text", "normalized_terms"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", lexical_evidence.group("body")):
+            raise AssertionError(f"{retrieval_relative}: lexical evidence exposes {forbidden}")
+
+    require_proto_fields(
+        retrieval_relative,
+        "RetrievalResult",
+        {"lexical_evidence": "LexicalRetrievalEvidence"},
+    )
+    require_proto_fields(
+        retrieval_relative,
+        "ExplainRetrievalResponse",
+        {"resolved_lexical_ranking": "mycel.common.v1.LexicalRankingConfiguration"},
+    )
+    for operator in (
+        "LEXICAL_TERM_SCAN",
+        "LEXICAL_DICTIONARY_SCAN",
+        "LEXICAL_POSTING_INTERSECT",
+        "LEXICAL_POSTING_UNION",
+        "LEXICAL_POSTING_DIFFERENCE",
+        "LEXICAL_PHRASE_MATCH",
+        "LEXICAL_SCORE",
+        "LEXICAL_DELTA_SCAN",
+    ):
+        if f"RETRIEVAL_PLAN_OPERATOR_KIND_{operator}" not in retrieval_text:
+            raise AssertionError(f"{retrieval_relative}: missing {operator} explain operator")
+
+    common_relative = "mycel/common/v1/retrieval.proto"
+    require_proto_fields(
+        common_relative,
+        "CoverageBudget",
+        {
+            "maximum_query_local_lexical_documents": "optional uint64",
+            "maximum_lexical_source_bytes": "optional uint64",
+            "maximum_lexical_fallback_documents": "optional uint64",
+        },
+    )
+    require_proto_fields(
+        common_relative,
+        "RetrievalPathEvidence",
+        {
+            "query_local_lexical_documents": "uint64",
+            "lexical_source_bytes_analyzed": "uint64",
+            "lexical_fallback_documents_scored": "uint64",
+        },
+    )
+    require_proto_fields(
+        common_relative,
+        "RetrievalExecutionStatistics",
+        {
+            "lexical_documents_analyzed": "uint64",
+            "lexical_source_bytes_read": "uint64",
+            "postings_decoded": "uint64",
+        },
+    )
+    for forbidden_field in (
+        "file_path",
+        "segment_id",
+        "slot",
+        "offset",
+        "posting_offset",
+        "dictionary_offset",
+    ):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", retrieval_text):
+            raise AssertionError(f"{retrieval_relative}: public physical field {forbidden_field} is forbidden")
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    if "LEXICAL_FALLBACK_DOCUMENT_LIMIT_EXCEEDED" not in reasons:
+        raise AssertionError("Phase 8 lexical fallback limit reason is missing")
 
 
 def validate_operation_map() -> None:
@@ -1085,6 +1260,7 @@ def main() -> None:
     validate_phase5_proto_shapes()
     validate_phase6_proto_shapes()
     validate_phase7_proto_shapes()
+    validate_phase8_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()
