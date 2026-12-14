@@ -25,6 +25,58 @@ service QueryService {
 
   // ExecuteGQLScript executes multiple semicolon-separated Mycel GQL statements.
   rpc ExecuteGQLScript(ExecuteGQLScriptRequest) returns (ExecuteGQLScriptResponse);
+
+  // GetQueryCapabilities advertises optional query features for the authorized
+  // transaction. Availability does not imply that every query can be planned.
+  rpc GetQueryCapabilities(GetQueryCapabilitiesRequest) returns (GetQueryCapabilitiesResponse);
+
+  // ExecuteBoundedQuery executes a structured read using the bounded predicate
+  // negation contract. Never retry this request through ExecuteQuery: older
+  // servers can ignore the unknown negation arm of Expr.
+  rpc ExecuteBoundedQuery(ExecuteBoundedQueryRequest) returns (ExecuteBoundedQueryResponse);
+
+  // ExplainBoundedQuery checks the same bounded plan without reading graph data.
+  rpc ExplainBoundedQuery(ExplainBoundedQueryRequest) returns (ExplainBoundedQueryResponse);
+}
+
+message GetQueryCapabilitiesRequest {
+  string transaction_id = 1;
+}
+
+message GetQueryCapabilitiesResponse {
+  // Absent if bounded predicate negation is unavailable for this transaction.
+  BoundedPredicateNegation bounded_predicate_negation = 1;
+}
+
+message BoundedPredicateNegation {
+  // Maximum size of the exact node ID universe considered by the planner;
+  // independent of page size and query result limits.
+  int32 max_node_ids = 1;
+}
+
+message ExecuteBoundedQueryRequest {
+  string transaction_id = 1;
+  GraphQuery query = 2;
+  int32 page_size = 3;
+  // Opaque continuation for the same query and transaction.
+  string page_token = 4;
+  ReadOptions read_options = 5;
+}
+
+message ExecuteBoundedQueryResponse {
+  QueryResult result = 1;
+  ReadMetadata read_metadata = 2;
+  QueryDiagnostics diagnostics = 3;
+}
+
+message ExplainBoundedQueryRequest {
+  string transaction_id = 1;
+  GraphQuery query = 2;
+  ReadOptions read_options = 3;
+}
+
+message ExplainBoundedQueryResponse {
+  QueryDiagnostics diagnostics = 1;
 }
 
 message ExecuteQueryRequest {
@@ -251,6 +303,8 @@ message Expr {
     StringPredicateExpr string_predicate = 9;
     TextSearchExpr text = 10;
     SemanticSearchExpr semantic = 11;
+    // Only valid in ExecuteBoundedQuery and ExplainBoundedQuery.
+    NotExpr not = 12;
   }
 }
 
@@ -272,6 +326,14 @@ message AndExpr {
 
 message OrExpr {
   repeated Expr exprs = 1;
+}
+
+// NotExpr inverts the match result of exactly one required child predicate
+// within a proven bounded set of visible nodes. It does not change inequality
+// semantics: NOT(property_equals) also matches a missing property, whereas
+// GQL != requires both operands to be present.
+message NotExpr {
+  Expr expr = 1;
 }
 
 // HasTagExpr matches nodes whose user properties include the tag. The daemon
