@@ -13,9 +13,11 @@ configuration required before Phase 6 daemon enablement. The
 lexical expression, ranking and immutable index-configuration contract. The
 [`phase-8-api-gap-audit.md`](phase-8-api-gap-audit.md) adds the typed lexical
 execute/explain branch, bounded coverage fields and authorization-safe result
-evidence to the existing retrieval service. Later-phase composed, Search Profile
-and GQL retrieval variants remain planning goldens until their owning protobuf
-tranche lands.
+evidence to the existing retrieval service. The
+[`phase-9-api-gap-audit.md`](phase-9-api-gap-audit.md) replaces untyped GQL
+parameters, removes the transitional semantic predicate, and adds typed query
+retrieval values, resource limits and diagnostics. Search Profile and composed
+retrieval variants remain planning goldens until Phase 10.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -43,6 +45,12 @@ tranche lands.
 - `phase-8-api-gap-audit.md` freezes typed lexical execute/explain, explicit
   eligible-universe semantics, bounded catch-up/fallback fields and redacted
   lexical result evidence.
+- `phase-9-api-gap-audit.md` freezes typed scalar/structured/vector GQL
+  parameters, direct structural `SEARCH`, typed score/rank/evidence values,
+  caller-lowered query limits, resource-specific failures, and side-effect-free
+  Explain behavior.
+- `phase-9-buf-breaking-report.md` archives the explicitly approved QueryService
+  parameter-map and `SemanticSearchExpr` compatibility findings.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
@@ -57,6 +65,8 @@ vectors only as little-endian bytes, keeps freshness/coverage/accuracy/partial
 policies independent, reports per-path revisions without collapsing evidence,
 and leaves composed and Search Profile retrieval unadvertised until their owning
 phases. Phase 8 adds lexical execution to `RetrievalSpec` while preserving
-snapshot-complete, security-population and bounded-fallback contracts. Protobuf
-field numbers and file decomposition remain implementation details until the
-owning API tranche.
+snapshot-complete, security-population and bounded-fallback contracts. Phase 9
+moves GQL retrieval to typed parameters and structural `SEARCH`; the explicitly
+approved breaks are limited to the archived Buf report. Protobuf field numbers
+and file decomposition remain implementation details until the owning API
+tranche.

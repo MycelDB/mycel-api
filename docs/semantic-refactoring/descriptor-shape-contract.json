@@ -112,6 +112,23 @@
     "mixed_acl_result_filtering_forbidden": true,
     "legacy_translation_required_before_cutover": true
   },
+  "phase9_query_retrieval": {
+    "typed_parameter_message": "mycel.client.v1.QueryParameterValue",
+    "typed_parameter_oneof": "value",
+    "typed_parameter_branches": ["scalar_or_structured", "typed_vector"],
+    "typed_vector_message": "mycel.client.v1.TypedQueryVector",
+    "gql_parameter_maps": ["ExecuteGQLRequest.params", "ExplainGQLRequest.params", "ExecuteGQLScriptRequest.params"],
+    "resource_limits_message": "mycel.client.v1.QueryResourceLimits",
+    "resource_limits_caller_lowered": true,
+    "zero_means_unbounded": false,
+    "typed_result_values": ["score", "rank", "evidence"],
+    "search_clause_retrieval_inputs_are_parameters": true,
+    "structural_resource_ids_are_literals": true,
+    "semantic_similar_removed": true,
+    "text_contains_ranked": false,
+    "read_write_retrieval_rejected": true,
+    "explain_side_effect_free": true
+  },
   "pagination_binding": [
     "request_digest",
     "read_context",

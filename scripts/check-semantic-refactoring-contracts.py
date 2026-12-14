@@ -264,6 +264,40 @@ def validate_descriptor_shape() -> None:
         if phase8.get(key) is not True:
             raise AssertionError(f"Phase 8 lexical invariant {key} changed")
 
+    phase9 = contract.get("phase9_query_retrieval", {})
+    if phase9.get("typed_parameter_message") != "mycel.client.v1.QueryParameterValue":
+        raise AssertionError("Phase 9 typed query parameter message changed")
+    if phase9.get("typed_parameter_oneof") != "value":
+        raise AssertionError("Phase 9 typed query parameter must use the value oneof")
+    if phase9.get("typed_parameter_branches") != ["scalar_or_structured", "typed_vector"]:
+        raise AssertionError("Phase 9 typed query parameter branches changed")
+    if phase9.get("typed_vector_message") != "mycel.client.v1.TypedQueryVector":
+        raise AssertionError("Phase 9 query vectors must reuse TypedQueryVector")
+    if phase9.get("gql_parameter_maps") != [
+        "ExecuteGQLRequest.params",
+        "ExplainGQLRequest.params",
+        "ExecuteGQLScriptRequest.params",
+    ]:
+        raise AssertionError("Phase 9 GQL typed parameter surfaces changed")
+    if phase9.get("resource_limits_message") != "mycel.client.v1.QueryResourceLimits":
+        raise AssertionError("Phase 9 query resource limits message changed")
+    if phase9.get("typed_result_values") != ["score", "rank", "evidence"]:
+        raise AssertionError("Phase 9 typed result values changed")
+    for key in (
+        "resource_limits_caller_lowered",
+        "search_clause_retrieval_inputs_are_parameters",
+        "structural_resource_ids_are_literals",
+        "semantic_similar_removed",
+        "read_write_retrieval_rejected",
+        "explain_side_effect_free",
+    ):
+        if phase9.get(key) is not True:
+            raise AssertionError(f"Phase 9 query invariant {key} changed")
+    if phase9.get("zero_means_unbounded") is not False:
+        raise AssertionError("Phase 9 zero resource limits must not mean unbounded")
+    if phase9.get("text_contains_ranked") is not False:
+        raise AssertionError("Phase 9 TEXT_CONTAINS must remain non-ranked")
+
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
 
@@ -1111,6 +1145,142 @@ def validate_phase8_proto_shapes() -> None:
         raise AssertionError("Phase 8 lexical fallback limit reason is missing")
 
 
+def validate_phase9_proto_shapes() -> None:
+    relative = "mycel/client/v1/query.proto"
+    text = proto_text(relative)
+
+    parameter = re.search(
+        r"message\s+QueryParameterValue\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if parameter is None or "oneof value" not in parameter.group("body"):
+        raise AssertionError(f"{relative}: QueryParameterValue must use value oneof")
+    for field, type_name in (
+        ("scalar_or_structured", "google.protobuf.Value"),
+        ("typed_vector", "TypedQueryVector"),
+    ):
+        if re.search(
+            rf"\b{re.escape(type_name)}\s+{field}\s*=\s*\d+\s*;",
+            parameter.group("body"),
+        ) is None:
+            raise AssertionError(f"{relative}: QueryParameterValue is missing {field}")
+
+    for message in ("ExecuteGQLRequest", "ExplainGQLRequest", "ExecuteGQLScriptRequest"):
+        body = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if body is None or "map<string, QueryParameterValue> params" not in body.group("body"):
+            raise AssertionError(f"{relative}: {message}.params must use QueryParameterValue")
+        if "google.protobuf.Value> params" in body.group("body"):
+            raise AssertionError(f"{relative}: {message}.params retains untyped values")
+
+    limits = re.search(
+        r"message\s+QueryResourceLimits\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if limits is None:
+        raise AssertionError(f"{relative}: missing QueryResourceLimits")
+    for field in (
+        "maximum_retrieval_paths",
+        "maximum_term_expansions",
+        "maximum_postings_or_index_entries",
+        "maximum_candidates_examined",
+        "maximum_vectors_scored",
+        "maximum_graph_start_nodes",
+        "maximum_nodes_loaded",
+        "maximum_edges_loaded",
+        "maximum_adjacency_calls",
+        "maximum_intermediate_rows",
+        "maximum_output_rows",
+        "maximum_retained_memory_bytes",
+    ):
+        if re.search(rf"\boptional\s+uint64\s+{field}\s*=\s*\d+\s*;", limits.group("body")) is None:
+            raise AssertionError(f"{relative}: QueryResourceLimits.{field} must be optional uint64")
+    for field in ("maximum_parallel_workers", "maximum_traversal_depth"):
+        if re.search(rf"\boptional\s+uint32\s+{field}\s*=\s*\d+\s*;", limits.group("body")) is None:
+            raise AssertionError(f"{relative}: QueryResourceLimits.{field} must be optional uint32")
+    if "google.protobuf.Duration maximum_execution_time" not in limits.group("body"):
+        raise AssertionError(f"{relative}: QueryResourceLimits is missing maximum_execution_time")
+
+    for message in (
+        "ExecuteQueryRequest",
+        "ExecuteGQLRequest",
+        "ExplainQueryRequest",
+        "ExplainGQLRequest",
+        "ExecuteGQLScriptRequest",
+    ):
+        body = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if body is None or re.search(
+            r"\bQueryResourceLimits\s+resource_limits\s*=\s*\d+\s*;", body.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: {message} is missing resource_limits")
+
+    query_value = re.search(r"message\s+QueryValue\s*\{(?P<body>.*?)\n\}", text, re.DOTALL)
+    if query_value is None:
+        raise AssertionError(f"{relative}: missing QueryValue")
+    for field, type_name in (
+        ("score", "QueryScoreValue"),
+        ("rank", "QueryRankValue"),
+        ("evidence", "QueryRetrievalEvidence"),
+    ):
+        if re.search(
+            rf"\b{type_name}\s+{field}\s*=\s*\d+\s*;", query_value.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: QueryValue is missing typed {field}")
+
+    diagnostics = re.search(
+        r"message\s+QueryDiagnostics\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if diagnostics is None:
+        raise AssertionError(f"{relative}: missing QueryDiagnostics")
+    for field, type_name in (
+        ("gql_retrieval_extension_version", "string"),
+        ("planner_resource_policy_version", "string"),
+        ("executable_in_selected_transaction", "bool"),
+        ("plan_cache_statistics", "QueryPlanCacheStatistics"),
+    ):
+        if re.search(
+            rf"\b{type_name}\s+{field}\s*=\s*\d+\s*;", diagnostics.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: QueryDiagnostics is missing {field}")
+    if "repeated QueryResourceLimitEvidence resource_limit_evidence" not in diagnostics.group("body"):
+        raise AssertionError(f"{relative}: QueryDiagnostics is missing resource limit evidence")
+    if "repeated QueryExecutionPrecondition execution_preconditions" not in diagnostics.group("body"):
+        raise AssertionError(f"{relative}: QueryDiagnostics is missing execution preconditions")
+
+    expr = re.search(r"message\s+Expr\s*\{(?P<body>.*?)\n\}", text, re.DOTALL)
+    if expr is None or 'reserved "semantic";' not in expr.group("body") or "reserved 11;" not in expr.group("body"):
+        raise AssertionError(f"{relative}: removed semantic expression field must be reserved")
+    if re.search(r"message\s+SemanticSearchExpr\s*\{", text):
+        raise AssertionError(f"{relative}: SemanticSearchExpr must be removed in Phase 9")
+    if re.search(r"\bSemanticSearchExpr\s+semantic\s*=", text):
+        raise AssertionError(f"{relative}: semantic expression branch remains")
+
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    required_reasons = {
+        "QUERY_GQL_BYTES_LIMIT_EXCEEDED",
+        "QUERY_SCRIPT_BYTES_LIMIT_EXCEEDED",
+        "QUERY_SCRIPT_STATEMENT_LIMIT_EXCEEDED",
+        "QUERY_PARAMETER_COUNT_LIMIT_EXCEEDED",
+        "QUERY_PARAMETER_BYTES_LIMIT_EXCEEDED",
+        "QUERY_TEXT_BYTES_LIMIT_EXCEEDED",
+        "QUERY_RETRIEVAL_PATH_LIMIT_EXCEEDED",
+        "QUERY_TERM_EXPANSION_LIMIT_EXCEEDED",
+        "QUERY_POSTINGS_OR_INDEX_ENTRY_LIMIT_EXCEEDED",
+        "QUERY_CANDIDATE_LIMIT_EXCEEDED",
+        "QUERY_VECTOR_LIMIT_EXCEEDED",
+        "QUERY_GRAPH_START_LIMIT_EXCEEDED",
+        "QUERY_NODE_LIMIT_EXCEEDED",
+        "QUERY_EDGE_LIMIT_EXCEEDED",
+        "QUERY_ADJACENCY_CALL_LIMIT_EXCEEDED",
+        "QUERY_INTERMEDIATE_ROW_LIMIT_EXCEEDED",
+        "QUERY_OUTPUT_ROW_LIMIT_EXCEEDED",
+        "QUERY_RETAINED_MEMORY_LIMIT_EXCEEDED",
+        "QUERY_PARALLEL_WORKER_LIMIT_EXCEEDED",
+        "QUERY_TRAVERSAL_DEPTH_LIMIT_EXCEEDED",
+        "QUERY_DEADLINE_EXCEEDED",
+    }
+    missing = sorted(required_reasons - reasons)
+    if missing:
+        raise AssertionError(f"Phase 9 query resource reasons are missing: {missing}")
+
+
 def validate_operation_map() -> None:
     target = load("target-api-services.json")
     mapping = load("operation-rpc-map.json")
@@ -1261,6 +1431,7 @@ def main() -> None:
     validate_phase6_proto_shapes()
     validate_phase7_proto_shapes()
     validate_phase8_proto_shapes()
+    validate_phase9_proto_shapes()
     validate_operation_map()
     validate_errors()
     validate_operability()
