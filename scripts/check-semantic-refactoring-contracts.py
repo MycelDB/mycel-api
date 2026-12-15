@@ -1608,6 +1608,29 @@ def validate_phase12_removed_symbols() -> None:
             raise AssertionError(f"removal ledger is missing {service}")
 
 
+def validate_phase13_sdk_interoperability() -> None:
+    fixture = load("testdata/phase13_sdk_interoperability_v1.json")
+    if fixture.get("contract") != "semantic-refactoring-phase13-sdk-interoperability-v1":
+        raise AssertionError("Phase 13 SDK interoperability contract identity changed")
+    continuation = fixture.get("continuation", {})
+    token = continuation.get("tokenBytes")
+    if not isinstance(token, list) or len(token) < 16 or any(not isinstance(value, int) or value < 0 or value > 255 for value in token):
+        raise AssertionError("Phase 13 continuation token bytes are invalid")
+    if not {0, 127, 128, 255} <= set(token):
+        raise AssertionError("Phase 13 continuation fixture must exercise opaque binary boundaries")
+    if continuation.get("pageSize") != 2 or set(continuation.get("expected", {}).values()) != {True}:
+        raise AssertionError("Phase 13 continuation omission/preservation contract changed")
+    structured = fixture.get("structuredError", {})
+    details = structured.get("statusDetailsBytes")
+    expected = structured.get("expected", {})
+    if structured.get("grpcCode") != 8 or not isinstance(details, list) or len(details) < 64 or any(not isinstance(value, int) or value < 0 or value > 255 for value in details):
+        raise AssertionError("Phase 13 structured-error wire fixture is invalid")
+    if expected.get("reason") != "COVERAGE_MEMORY_LIMIT_EXCEEDED" or expected.get("domain") != "myceldb.io" or expected.get("retryDisposition") != 4:
+        raise AssertionError("Phase 13 structured-error identity changed")
+    if expected.get("revision") != "9007199254740993" or expected.get("searchableRevision") != "9007199254740992" or expected.get("requested") != "9007199254740993":
+        raise AssertionError("Phase 13 structured-error fixture must preserve uint64 values above JavaScript integer precision")
+
+
 def main() -> None:
     validate_services()
     validate_capabilities()
@@ -1622,6 +1645,7 @@ def main() -> None:
     validate_phase9_proto_shapes()
     validate_phase10_proto_shapes()
     validate_phase12_removed_symbols()
+    validate_phase13_sdk_interoperability()
     validate_operation_map()
     validate_errors()
     validate_operability()

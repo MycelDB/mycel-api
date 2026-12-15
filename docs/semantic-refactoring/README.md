@@ -75,6 +75,9 @@ compatibility services and the permanent `api/proto/REMOVED_SYMBOLS.md` ledger.
   findings against the Phase 11 branch.
 - `api/proto/REMOVED_SYMBOLS.md` is the permanent no-reuse ledger for deleted
   top-level declarations.
+- `testdata/phase13_sdk_interoperability_v1.json` freezes opaque continuation
+  bytes and a binary `google.rpc.Status` expected-error envelope for coordinated
+  Go/Rust preservation and decoding tests without message-text parsing.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
