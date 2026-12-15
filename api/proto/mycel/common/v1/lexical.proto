@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+// LexicalExpression is a structured lexical query contract. Phase 7 publishes
+// this reusable shape for configuration and client builders, but lexical
+// execution is not added to RetrievalService until Phase 8.
+message LexicalExpression {
+  oneof expression {
+    LexicalTermExpression term = 1;
+    LexicalBooleanExpression and_expression = 2;
+    LexicalBooleanExpression or_expression = 3;
+    LexicalNotExpression not_expression = 4;
+    LexicalPhraseExpression phrase = 5;
+    LexicalFieldExpression field = 6;
+    LexicalKeywordExpression keyword = 7;
+  }
+}
+
+// LexicalTermExpression is analyzed with the resolved search-time analyzer.
+message LexicalTermExpression {
+  string value = 1;
+}
+
+// LexicalBooleanExpression carries ordered children. AND and OR use distinct
+// LexicalExpression oneof branches so their semantics are explicit.
+message LexicalBooleanExpression {
+  repeated LexicalExpression children = 1;
+}
+
+// LexicalNotExpression is evaluated relative to the authorized eligible
+// universe selected by the eventual execution request.
+message LexicalNotExpression {
+  LexicalExpression child = 1;
+}
+
+// LexicalPhraseExpression is analyzed as one ordered phrase. Phrase matching
+// never crosses lexical-field boundaries.
+message LexicalPhraseExpression {
+  string value = 1;
+}
+
+// LexicalFieldExpression restricts its child expression to one stable lexical
+// field identity from the immutable index version. Display paths are not field
+// identity.
+message LexicalFieldExpression {
+  string lexical_field_id = 1;
+  LexicalExpression child = 2;
+}
+
+// LexicalKeywordExpression performs exact keyword matching under the immutable
+// field/analyzer normalization contract. Callers cannot override case or
+// normalization semantics per request.
+message LexicalKeywordExpression {
+  string lexical_field_id = 1;
+  string value = 2;
+}
+
+enum LexicalRankingAlgorithm {
+  LEXICAL_RANKING_ALGORITHM_UNSPECIFIED = 0;
+  LEXICAL_RANKING_ALGORITHM_BM25 = 1;
+  LEXICAL_RANKING_ALGORITHM_BM25F = 2;
+}
+
+// LexicalFieldRanking configures one stable lexical field for BM25F. weight
+// must be nonnegative. b, when present, must be between zero and one.
+message LexicalFieldRanking {
+  string lexical_field_id = 1;
+  double weight = 2;
+  optional double b = 3;
+}
+
+// LexicalRankingConfiguration is reusable query-time ranking policy. k1 must be
+// greater than zero and b must be between zero and one. Omitted values resolve
+// to explicit server defaults. A compatible ranking change does not rebuild an
+// index when the required field/statistics features are present.
+message LexicalRankingConfiguration {
+  LexicalRankingAlgorithm algorithm = 1;
+  optional double k1 = 2;
+  optional double b = 3;
+  repeated LexicalFieldRanking fields = 4;
+}

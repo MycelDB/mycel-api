@@ -87,6 +87,11 @@ message TypedParameterDefinition {
   double minimum_number = 9;
   double maximum_number = 10;
   uint32 maximum_length = 11;
+
+  // Vector parameters have no persisted default or allowed values. Their exact
+  // immutable embedding-type contract is structural profile metadata.
+  string embedding_type_id = 12;
+  bytes embedding_type_fingerprint = 13;
 }
 
 enum ParameterValueType {
@@ -96,6 +101,7 @@ enum ParameterValueType {
   PARAMETER_VALUE_TYPE_NUMBER = 3;
   PARAMETER_VALUE_TYPE_BOOLEAN = 4;
   PARAMETER_VALUE_TYPE_STRING_LIST = 5;
+  PARAMETER_VALUE_TYPE_TYPED_VECTOR = 6;
 }
 
 message ParameterValue {

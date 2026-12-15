@@ -31,6 +31,7 @@ message MycelErrorDetail {
   RetrievalErrorDetail retrieval = 7;
   LimitErrorDetail limit = 8;
   InferenceErrorDetail inference = 9;
+  StorageCompatibilityErrorDetail storage_compatibility = 10;
 }
 
 // RetrievalErrorDetail carries bounded policy and revision evidence without
@@ -61,4 +62,27 @@ message InferenceErrorDetail {
   string endpoint_version_id = 3;
   string model_version_id = 4;
   bool provider_effect_may_have_started = 5;
+}
+
+// StorageCompatibilityClassification mirrors the safe high-level class of an
+// incompatible retrieval-storage item without exposing local paths.
+enum StorageCompatibilityClassification {
+  STORAGE_COMPATIBILITY_CLASSIFICATION_UNSPECIFIED = 0;
+  STORAGE_COMPATIBILITY_CLASSIFICATION_AUTHORITATIVE = 1;
+  STORAGE_COMPATIBILITY_CLASSIFICATION_REBUILDABLE_DERIVED = 2;
+  STORAGE_COMPATIBILITY_CLASSIFICATION_AMBIGUOUS_LEGACY = 3;
+}
+
+// StorageCompatibilityErrorDetail carries bounded plan/inventory evidence. The
+// digests are opaque and contain no path, credential, source text, or vector.
+message StorageCompatibilityErrorDetail {
+  StorageCompatibilityClassification classification = 1;
+  string plan_id = 2;
+  bytes expected_inventory_digest = 3;
+  bytes observed_inventory_digest = 4;
+  bytes expected_plan_digest = 5;
+  string action = 6;
+  bool requires_domain_quiescence = 7;
+  bool requires_verified_backup = 8;
+  bool requires_external_data_acknowledgement = 9;
 }
