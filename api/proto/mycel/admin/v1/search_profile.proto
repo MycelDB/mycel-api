@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/lexical.proto";
+import "mycel/common/v1/retrieval.proto";
+import "mycel/common/v1/revision.proto";
+
+// AdminSearchProfileService owns domain-scoped reusable retrieval plans. Profile
+// versions are immutable and execute only after explicit validation and
+// activation against exact dependency versions.
+service AdminSearchProfileService {
+  rpc CreateSearchProfile(CreateSearchProfileRequest) returns (CreateSearchProfileResponse);
+  rpc GetSearchProfile(GetSearchProfileRequest) returns (GetSearchProfileResponse);
+  rpc ListSearchProfiles(ListSearchProfilesRequest) returns (ListSearchProfilesResponse);
+  rpc CreateSearchProfileVersion(CreateSearchProfileVersionRequest) returns (CreateSearchProfileVersionResponse);
+  rpc GetSearchProfileVersion(GetSearchProfileVersionRequest) returns (GetSearchProfileVersionResponse);
+  rpc ListSearchProfileVersions(ListSearchProfileVersionsRequest) returns (ListSearchProfileVersionsResponse);
+  rpc ValidateSearchProfileVersion(ValidateSearchProfileVersionRequest) returns (ValidateSearchProfileVersionResponse);
+  rpc ActivateSearchProfileVersion(ActivateSearchProfileVersionRequest) returns (ActivateSearchProfileVersionResponse);
+  rpc DeprecateSearchProfileVersion(DeprecateSearchProfileVersionRequest) returns (DeprecateSearchProfileVersionResponse);
+  rpc ReactivateSearchProfileVersion(ReactivateSearchProfileVersionRequest) returns (ReactivateSearchProfileVersionResponse);
+  rpc RetireSearchProfileVersion(RetireSearchProfileVersionRequest) returns (RetireSearchProfileVersionResponse);
+  rpc DeleteSearchProfile(DeleteSearchProfileRequest) returns (DeleteSearchProfileResponse);
+  rpc ListSearchProfileUsage(ListSearchProfileUsageRequest) returns (ListSearchProfileUsageResponse);
+}
+
+enum SearchProfileVersionLifecycle {
+  SEARCH_PROFILE_VERSION_LIFECYCLE_UNSPECIFIED = 0;
+  SEARCH_PROFILE_VERSION_LIFECYCLE_PREPARING = 1;
+  SEARCH_PROFILE_VERSION_LIFECYCLE_ACTIVE = 2;
+  SEARCH_PROFILE_VERSION_LIFECYCLE_DEPRECATED = 3;
+  SEARCH_PROFILE_VERSION_LIFECYCLE_RETIRED = 4;
+  SEARCH_PROFILE_VERSION_LIFECYCLE_DELETED = 5;
+}
+
+enum SearchProfilePathStage {
+  SEARCH_PROFILE_PATH_STAGE_UNSPECIFIED = 0;
+  SEARCH_PROFILE_PATH_STAGE_DISCOVERY = 1;
+  SEARCH_PROFILE_PATH_STAGE_REFINEMENT = 2;
+}
+
+enum SearchProfilePathFailurePolicy {
+  SEARCH_PROFILE_PATH_FAILURE_POLICY_UNSPECIFIED = 0;
+  SEARCH_PROFILE_PATH_FAILURE_POLICY_REQUIRED = 1;
+  SEARCH_PROFILE_PATH_FAILURE_POLICY_ALLOW_DEGRADATION = 2;
+}
+
+enum SearchProfileGraphRole {
+  SEARCH_PROFILE_GRAPH_ROLE_UNSPECIFIED = 0;
+  SEARCH_PROFILE_GRAPH_ROLE_CONSTRAINT = 1;
+  SEARCH_PROFILE_GRAPH_ROLE_DISCOVERY = 2;
+  SEARCH_PROFILE_GRAPH_ROLE_EXPANSION = 3;
+  SEARCH_PROFILE_GRAPH_ROLE_REFINEMENT = 4;
+}
+
+enum SearchProfileGraphDirection {
+  SEARCH_PROFILE_GRAPH_DIRECTION_UNSPECIFIED = 0;
+  SEARCH_PROFILE_GRAPH_DIRECTION_OUTGOING = 1;
+  SEARCH_PROFILE_GRAPH_DIRECTION_INCOMING = 2;
+  SEARCH_PROFILE_GRAPH_DIRECTION_UNDIRECTED = 3;
+}
+
+enum SearchProfileProjectionTarget {
+  SEARCH_PROFILE_PROJECTION_TARGET_UNSPECIFIED = 0;
+  SEARCH_PROFILE_PROJECTION_TARGET_MATCHED_ENTITY = 1;
+  SEARCH_PROFILE_PROJECTION_TARGET_TRAVERSAL_TARGET = 2;
+}
+
+enum SearchProfileFusionAlgorithm {
+  SEARCH_PROFILE_FUSION_ALGORITHM_UNSPECIFIED = 0;
+  SEARCH_PROFILE_FUSION_ALGORITHM_WEIGHTED_RECIPROCAL_RANK = 1;
+}
+
+message SearchProfile {
+  string search_profile_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+  google.protobuf.Timestamp delete_time = 11;
+}
+
+// SearchProfileLexicalPath binds query text supplied through one typed profile
+// parameter to one immutable lexical index version.
+message SearchProfileLexicalPath {
+  string index_id = 1;
+  string index_version_id = 2;
+  string query_text_parameter = 3;
+  repeated string projection_ids = 4;
+  mycel.common.v1.LexicalRankingConfiguration ranking = 5;
+  uint32 candidate_limit = 6;
+  optional double minimum_score = 7;
+}
+
+// SearchProfileVectorPath accepts exactly one parameter binding. Text bindings
+// pin exact embedding-definition and inference-profile versions. Typed-vector
+// bindings pin an embedding type and structural fingerprint and invoke no
+// provider.
+message SearchProfileVectorPath {
+  string index_id = 1;
+  string index_version_id = 2;
+  oneof query_binding {
+    string query_text_parameter = 3;
+    string query_vector_parameter = 4;
+  }
+  string embedding_definition_version_id = 5;
+  string inference_profile_version_id = 6;
+  string embedding_type_id = 7;
+  bytes embedding_type_fingerprint = 8;
+  uint32 candidate_limit = 9;
+  optional double minimum_score = 10;
+}
+
+// SearchProfileRetrievalPath is one independently ranked discovery or exact
+// refinement path. Refinement paths name their candidate-producing inputs.
+message SearchProfileRetrievalPath {
+  string path_id = 1;
+  string display_name = 2;
+  SearchProfilePathStage stage = 3;
+  repeated string input_path_ids = 4;
+  SearchProfilePathFailurePolicy failure_policy = 5;
+  oneof retrieval {
+    SearchProfileLexicalPath lexical = 6;
+    SearchProfileVectorPath vector = 7;
+  }
+}
+
+// SearchProfileGraphTraversal declares graph work explicitly. CONSTRAINT is
+// mandatory. DISCOVERY may add candidates. EXPANSION and REFINEMENT do not
+// inherit a source candidate's score.
+message SearchProfileGraphTraversal {
+  string traversal_id = 1;
+  SearchProfileGraphRole role = 2;
+  repeated string input_path_ids = 3;
+  string edge_type_id = 4;
+  SearchProfileGraphDirection direction = 5;
+  uint32 minimum_depth = 6;
+  uint32 maximum_depth = 7;
+  string target_node_type_id = 8;
+  uint32 maximum_expanded_entities = 9;
+}
+
+message SearchProfileProjection {
+  SearchProfileProjectionTarget target = 1;
+  string traversal_id = 2;
+  bool deduplicate = 3;
+}
+
+message SearchProfileFusionInput {
+  string path_id = 1;
+  double weight = 2;
+}
+
+// Weighted reciprocal-rank fusion computes sum(weight/(k+rank)); ranks begin at
+// one and absent paths contribute zero. reciprocal_rank_constant defaults to 60.
+message SearchProfileFusion {
+  SearchProfileFusionAlgorithm algorithm = 1;
+  uint32 reciprocal_rank_constant = 2;
+  repeated SearchProfileFusionInput inputs = 3;
+  uint32 result_limit = 4;
+}
+
+message SearchProfileVersion {
+  string search_profile_version_id = 1;
+  string search_profile_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  repeated mycel.common.v1.TypedParameterDefinition parameters = 5;
+  repeated SearchProfileRetrievalPath retrieval_paths = 6;
+  repeated SearchProfileGraphTraversal graph_traversals = 7;
+  SearchProfileProjection projection = 8;
+  SearchProfileFusion fusion = 9;
+  mycel.common.v1.RetrievalPolicy policy = 10;
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 11;
+  string inference_budget_policy_version_id = 12;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 13;
+  bytes structural_fingerprint = 14;
+  SearchProfileVersionLifecycle lifecycle = 15;
+  mycel.common.v1.ResourceReadiness readiness = 16;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 17;
+  mycel.common.v1.DomainRevision activation_revision = 18;
+  bytes etag = 19;
+  google.protobuf.Timestamp create_time = 20;
+  google.protobuf.Timestamp update_time = 21;
+}
+
+// SearchProfileValidationPlan is bounded side-effect-free activation evidence.
+// Activation rechecks its catalog revision, profile fingerprint and dependency
+// fingerprints atomically; a plan is never authorization for execution.
+message SearchProfileValidationPlan {
+  string validation_plan_id = 1;
+  string search_profile_version_id = 2;
+  mycel.common.v1.DomainRevision base_revision = 3;
+  bytes profile_structural_fingerprint = 4;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 5;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 6;
+  bool valid = 7;
+  bytes validation_digest = 8;
+  google.protobuf.Timestamp expire_time = 9;
+}
+
+message CreateSearchProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  map<string, string> labels = 6;
+  string idempotency_key = 7;
+}
+
+message CreateSearchProfileResponse {
+  SearchProfile search_profile = 1;
+}
+
+message GetSearchProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+}
+
+message GetSearchProfileResponse {
+  SearchProfile search_profile = 1;
+}
+
+message ListSearchProfilesRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  bool include_deleted = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListSearchProfilesResponse {
+  repeated SearchProfile search_profiles = 1;
+  string next_page_token = 2;
+}
+
+message CreateSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+  string search_profile_version_id = 3;
+  repeated mycel.common.v1.TypedParameterDefinition parameters = 4;
+  repeated SearchProfileRetrievalPath retrieval_paths = 5;
+  repeated SearchProfileGraphTraversal graph_traversals = 6;
+  SearchProfileProjection projection = 7;
+  SearchProfileFusion fusion = 8;
+  mycel.common.v1.RetrievalPolicy policy = 9;
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 10;
+  string inference_budget_policy_version_id = 11;
+  mycel.common.v1.EtagPrecondition profile_precondition = 12;
+  string idempotency_key = 13;
+}
+
+message CreateSearchProfileVersionResponse {
+  SearchProfileVersion search_profile_version = 1;
+}
+
+message GetSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+}
+
+message GetSearchProfileVersionResponse {
+  SearchProfileVersion search_profile_version = 1;
+}
+
+message ListSearchProfileVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+  repeated SearchProfileVersionLifecycle lifecycle = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListSearchProfileVersionsResponse {
+  repeated SearchProfileVersion search_profile_versions = 1;
+  string next_page_token = 2;
+}
+
+message ValidateSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+}
+
+message ValidateSearchProfileVersionResponse {
+  SearchProfileValidationPlan validation_plan = 1;
+}
+
+message ActivateSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string validation_plan_id = 4;
+  bytes validation_digest = 5;
+  string idempotency_key = 6;
+}
+
+message ActivateSearchProfileVersionResponse {
+  SearchProfile search_profile = 1;
+  SearchProfileVersion search_profile_version = 2;
+  string predecessor_search_profile_version_id = 3;
+  mycel.common.v1.DomainRevision activation_revision = 4;
+}
+
+message DeprecateSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message DeprecateSearchProfileVersionResponse {
+  SearchProfileVersion search_profile_version = 1;
+}
+
+message ReactivateSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string validation_plan_id = 4;
+  bytes validation_digest = 5;
+  string idempotency_key = 6;
+}
+
+message ReactivateSearchProfileVersionResponse {
+  SearchProfile search_profile = 1;
+  SearchProfileVersion search_profile_version = 2;
+}
+
+message RetireSearchProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireSearchProfileVersionResponse {
+  SearchProfileVersion search_profile_version = 1;
+}
+
+message DeleteSearchProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteSearchProfileResponse {
+  SearchProfile search_profile = 1;
+}
+
+message ListSearchProfileUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string search_profile_id = 2;
+  string search_profile_version_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListSearchProfileUsageResponse {
+  repeated mycel.common.v1.UsageReference usage = 1;
+  string next_page_token = 2;
+}

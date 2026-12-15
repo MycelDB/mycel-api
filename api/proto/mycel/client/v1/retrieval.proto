@@ -4,18 +4,22 @@ syntax = "proto3";
 
 package mycel.client.v1;
 
+import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "mycel/common/v1/catalog.proto";
 import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/lexical.proto";
 import "mycel/common/v1/retrieval.proto";
 import "mycel/common/v1/revision.proto";
 
-// RetrievalService initially advertises only exact vector execution and
-// side-effect-free explanation. Lexical, composed and Search Profile RPCs are
-// added only in their owning functional phases.
+// RetrievalService owns direct, composed and reusable Search Profile execution
+// plus side-effect-free explanation. Every form compiles through the same
+// planner and bounded executor.
 service RetrievalService {
   rpc ExecuteRetrieval(ExecuteRetrievalRequest) returns (ExecuteRetrievalResponse);
   rpc ExplainRetrieval(ExplainRetrievalRequest) returns (ExplainRetrievalResponse);
+  rpc ExecuteSearchProfile(ExecuteSearchProfileRequest) returns (ExecuteSearchProfileResponse);
+  rpc ExplainSearchProfile(ExplainSearchProfileRequest) returns (ExplainSearchProfileResponse);
 }
 
 // TypedQueryVector carries exact dense Float32 components. vector_float32_le is
@@ -64,11 +68,113 @@ message VectorRetrievalSpec {
   mycel.common.v1.RetrievalPolicy policy = 5;
 }
 
-// RetrievalSpec is intentionally vector-only in Phase 5. Future lexical and
-// composed branches are not declared until they are functional.
+// LexicalPopulationSelector resolves one immutable lexical index version.
+// projection_ids optionally narrows logical document projections.
+// eligible_entities is the explicit authorized candidate universe when a
+// graph-first caller has already selected one; an empty list selects the full
+// authorized security population. NOT is always evaluated relative to this
+// resolved eligible universe.
+message LexicalPopulationSelector {
+  string index_id = 1;
+  string index_version_id = 2;
+  repeated string projection_ids = 3;
+  repeated RetrievalEntityRef eligible_entities = 4;
+}
+
+message LexicalRetrievalSpec {
+  mycel.common.v1.LexicalExpression expression = 1;
+  LexicalPopulationSelector population = 2;
+  mycel.common.v1.LexicalRankingConfiguration ranking = 3;
+  uint32 limit = 4;
+  optional double minimum_score = 5;
+  mycel.common.v1.RetrievalPolicy policy = 6;
+}
+
+enum ComposedRetrievalPathFailurePolicy {
+  COMPOSED_RETRIEVAL_PATH_FAILURE_POLICY_UNSPECIFIED = 0;
+  COMPOSED_RETRIEVAL_PATH_FAILURE_POLICY_REQUIRED = 1;
+  COMPOSED_RETRIEVAL_PATH_FAILURE_POLICY_ALLOW_DEGRADATION = 2;
+}
+
+enum ComposedRetrievalGraphRole {
+  COMPOSED_RETRIEVAL_GRAPH_ROLE_UNSPECIFIED = 0;
+  COMPOSED_RETRIEVAL_GRAPH_ROLE_CONSTRAINT = 1;
+  COMPOSED_RETRIEVAL_GRAPH_ROLE_DISCOVERY = 2;
+  COMPOSED_RETRIEVAL_GRAPH_ROLE_EXPANSION = 3;
+  COMPOSED_RETRIEVAL_GRAPH_ROLE_REFINEMENT = 4;
+}
+
+enum ComposedRetrievalGraphDirection {
+  COMPOSED_RETRIEVAL_GRAPH_DIRECTION_UNSPECIFIED = 0;
+  COMPOSED_RETRIEVAL_GRAPH_DIRECTION_OUTGOING = 1;
+  COMPOSED_RETRIEVAL_GRAPH_DIRECTION_INCOMING = 2;
+  COMPOSED_RETRIEVAL_GRAPH_DIRECTION_UNDIRECTED = 3;
+}
+
+enum ComposedRetrievalProjectionTarget {
+  COMPOSED_RETRIEVAL_PROJECTION_TARGET_UNSPECIFIED = 0;
+  COMPOSED_RETRIEVAL_PROJECTION_TARGET_MATCHED_ENTITY = 1;
+  COMPOSED_RETRIEVAL_PROJECTION_TARGET_TRAVERSAL_TARGET = 2;
+}
+
+enum ComposedRetrievalFusionAlgorithm {
+  COMPOSED_RETRIEVAL_FUSION_ALGORITHM_UNSPECIFIED = 0;
+  COMPOSED_RETRIEVAL_FUSION_ALGORITHM_WEIGHTED_RECIPROCAL_RANK = 1;
+}
+
+message ComposedRetrievalPath {
+  string path_id = 1;
+  ComposedRetrievalPathFailurePolicy failure_policy = 2;
+  oneof retrieval {
+    VectorRetrievalSpec vector = 3;
+    LexicalRetrievalSpec lexical = 4;
+  }
+}
+
+message ComposedRetrievalGraphTraversal {
+  string traversal_id = 1;
+  ComposedRetrievalGraphRole role = 2;
+  repeated string input_path_ids = 3;
+  string edge_type_id = 4;
+  ComposedRetrievalGraphDirection direction = 5;
+  uint32 minimum_depth = 6;
+  uint32 maximum_depth = 7;
+  string target_node_type_id = 8;
+  uint32 maximum_expanded_entities = 9;
+}
+
+message ComposedRetrievalProjection {
+  ComposedRetrievalProjectionTarget target = 1;
+  string traversal_id = 2;
+  bool deduplicate = 3;
+}
+
+message ComposedRetrievalFusionInput {
+  string path_id = 1;
+  double weight = 2;
+}
+
+message ComposedRetrievalFusion {
+  ComposedRetrievalFusionAlgorithm algorithm = 1;
+  uint32 reciprocal_rank_constant = 2;
+  repeated ComposedRetrievalFusionInput inputs = 3;
+}
+
+message ComposedRetrievalSpec {
+  repeated ComposedRetrievalPath paths = 1;
+  repeated ComposedRetrievalGraphTraversal graph_traversals = 2;
+  ComposedRetrievalProjection projection = 3;
+  ComposedRetrievalFusion fusion = 4;
+  uint32 limit = 5;
+  mycel.common.v1.RetrievalPolicy policy = 6;
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 7;
+}
+
 message RetrievalSpec {
   oneof retrieval {
     VectorRetrievalSpec vector = 1;
+    LexicalRetrievalSpec lexical = 2;
+    ComposedRetrievalSpec composed = 3;
   }
 }
 
@@ -86,6 +192,10 @@ message ExecuteRetrievalRequest {
   // Opaque principal/security/snapshot-bound continuation evidence. It never
   // contains query text or raw vector bytes.
   bytes page_token = 6;
+
+  // Caller-lowered direct/composed execution ceilings. Profile execution also
+  // composes these with immutable profile limits.
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 7;
 }
 
 message VectorRetrievalEvidence {
@@ -100,12 +210,54 @@ message VectorRetrievalEvidence {
   mycel.common.v1.MetricOrientation raw_metric_orientation = 9;
 }
 
+// LexicalRetrievalEvidence identifies the stable logical document and immutable
+// index contract that produced one result. Field identities are schema-stable;
+// raw query text, normalized terms, source values and corpus statistics are not
+// returned.
+message LexicalRetrievalEvidence {
+  string lexical_document_id = 1;
+  string projection_id = 2;
+  string index_id = 3;
+  string index_version_id = 4;
+  string index_generation_id = 5;
+  mycel.common.v1.LexicalRankingAlgorithm ranking_algorithm = 6;
+  repeated string matched_lexical_field_ids = 7;
+}
+
+message RetrievalGraphEvidence {
+  string traversal_id = 1;
+  ComposedRetrievalGraphRole role = 2;
+  string edge_type_id = 3;
+  uint32 depth = 4;
+}
+
+message RetrievalResultPathEvidence {
+  string path_id = 1;
+  uint32 original_rank = 2;
+  double raw_score = 3;
+  double reciprocal_rank_contribution = 4;
+  RetrievalEntityRef source_entity = 5;
+  VectorRetrievalEvidence vector_evidence = 6;
+  LexicalRetrievalEvidence lexical_evidence = 7;
+  repeated RetrievalGraphEvidence graph_evidence = 8;
+  bool degraded = 9;
+}
+
+message RetrievalFusionEvidence {
+  ComposedRetrievalFusionAlgorithm algorithm = 1;
+  uint32 reciprocal_rank_constant = 2;
+  repeated string contributing_path_ids = 3;
+}
+
 message RetrievalResult {
   RetrievalEntityRef entity = 1;
   double score = 2;
   uint32 rank = 3;
   mycel.common.v1.Freshness freshness = 4;
   VectorRetrievalEvidence vector_evidence = 5;
+  LexicalRetrievalEvidence lexical_evidence = 6;
+  repeated RetrievalResultPathEvidence path_evidence = 7;
+  RetrievalFusionEvidence fusion_evidence = 8;
 }
 
 message RetrievalCursorEvidence {
@@ -136,6 +288,20 @@ enum RetrievalPlanOperatorKind {
   RETRIEVAL_PLAN_OPERATOR_KIND_CANDIDATE_FILTER = 6;
   RETRIEVAL_PLAN_OPERATOR_KIND_ENTITY_AGGREGATE = 7;
   RETRIEVAL_PLAN_OPERATOR_KIND_TOP_K = 8;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_TERM_SCAN = 9;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_DICTIONARY_SCAN = 10;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_POSTING_INTERSECT = 11;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_POSTING_UNION = 12;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_POSTING_DIFFERENCE = 13;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_PHRASE_MATCH = 14;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_SCORE = 15;
+  RETRIEVAL_PLAN_OPERATOR_KIND_LEXICAL_DELTA_SCAN = 16;
+  RETRIEVAL_PLAN_OPERATOR_KIND_GRAPH_CONSTRAINT = 17;
+  RETRIEVAL_PLAN_OPERATOR_KIND_GRAPH_DISCOVERY = 18;
+  RETRIEVAL_PLAN_OPERATOR_KIND_GRAPH_EXPANSION = 19;
+  RETRIEVAL_PLAN_OPERATOR_KIND_RESULT_PROJECTION = 20;
+  RETRIEVAL_PLAN_OPERATOR_KIND_PATH_DEDUPLICATION = 21;
+  RETRIEVAL_PLAN_OPERATOR_KIND_WEIGHTED_RECIPROCAL_RANK_FUSION = 22;
 }
 
 message RetrievalPlanOperator {
@@ -164,4 +330,63 @@ message ExplainRetrievalResponse {
   string resolved_inference_profile_version_id = 8;
   bool provider_invocation_required_at_execution = 9;
   bool executable_in_selected_transaction = 10;
+  mycel.common.v1.LexicalRankingConfiguration resolved_lexical_ranking = 11;
+  string resolved_search_profile_id = 12;
+  string resolved_search_profile_version_id = 13;
+  bytes resolved_search_profile_structural_fingerprint = 14;
+  repeated mycel.common.v1.ResolvedDependency resolved_profile_dependencies = 15;
+}
+
+// SearchProfileParameterValue is a strict runtime value for one immutable
+// profile parameter definition. Query text and vectors are execution-only and
+// never enter cursors, evidence, cache entries or diagnostics.
+message SearchProfileParameterValue {
+  oneof value {
+    google.protobuf.Value scalar_or_structured = 1;
+    TypedQueryVector typed_vector = 2;
+  }
+}
+
+message ExecuteSearchProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  mycel.common.v1.ReadContext read_context = 2;
+  string search_profile_id = 3;
+  string search_profile_version_id = 4;
+  map<string, SearchProfileParameterValue> parameters = 5;
+  string retrieval_request_id = 6;
+  uint32 page_size = 7;
+  bytes page_token = 8;
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 9;
+}
+
+message ExecuteSearchProfileResponse {
+  repeated RetrievalResult results = 1;
+  mycel.common.v1.RetrievalReadEvidence read_evidence = 2;
+  mycel.common.v1.RetrievalExecutionStatistics execution_statistics = 3;
+  RetrievalCursorEvidence next_page = 4;
+  string search_profile_id = 5;
+  string search_profile_version_id = 6;
+}
+
+message ExplainSearchProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  mycel.common.v1.ReadContext read_context = 2;
+  string search_profile_id = 3;
+  string search_profile_version_id = 4;
+  map<string, SearchProfileParameterValue> parameters = 5;
+  mycel.common.v1.RetrievalExecutionLimits execution_limits = 6;
+}
+
+message ExplainSearchProfileResponse {
+  repeated RetrievalPlanOperator operators = 1;
+  repeated RetrievalExecutionPrecondition preconditions = 2;
+  mycel.common.v1.RetrievalPolicy requested_policy = 3;
+  mycel.common.v1.RetrievalFallback planned_fallback = 4;
+  bool provider_invocation_required_at_execution = 5;
+  bool executable_in_selected_transaction = 6;
+  string resolved_search_profile_id = 7;
+  string resolved_search_profile_version_id = 8;
+  bytes resolved_search_profile_structural_fingerprint = 9;
+  repeated mycel.common.v1.ResolvedDependency resolved_profile_dependencies = 10;
+  mycel.common.v1.RetrievalExecutionLimits effective_execution_limits = 11;
 }

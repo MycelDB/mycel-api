@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/revision.proto";
+
+// AdminRetrievalStorageService provides read-only classified storage inventory
+// and confirmation-gated actions. It never exposes absolute local paths,
+// credentials, source/query text, provider bodies, or raw vectors.
+service AdminRetrievalStorageService {
+  rpc InspectRetrievalStorage(InspectRetrievalStorageRequest) returns (InspectRetrievalStorageResponse);
+  rpc PlanRetrievalStorageAction(PlanRetrievalStorageActionRequest) returns (PlanRetrievalStorageActionResponse);
+  rpc ApplyRetrievalStorageAction(ApplyRetrievalStorageActionRequest) returns (ApplyRetrievalStorageActionResponse);
+  rpc GetRetrievalStorageOperation(GetRetrievalStorageOperationRequest) returns (GetRetrievalStorageOperationResponse);
+  rpc ListRetrievalStorageOperations(ListRetrievalStorageOperationsRequest) returns (ListRetrievalStorageOperationsResponse);
+  rpc WatchRetrievalStorageOperation(WatchRetrievalStorageOperationRequest) returns (stream WatchRetrievalStorageOperationResponse);
+  rpc CancelRetrievalStorageOperation(CancelRetrievalStorageOperationRequest) returns (CancelRetrievalStorageOperationResponse);
+}
+
+// RetrievalStorageClassification controls whether an item may be rebuilt or
+// requires authoritative migration/reset safeguards.
+enum RetrievalStorageClassification {
+  RETRIEVAL_STORAGE_CLASSIFICATION_UNSPECIFIED = 0;
+  RETRIEVAL_STORAGE_CLASSIFICATION_AUTHORITATIVE = 1;
+  RETRIEVAL_STORAGE_CLASSIFICATION_REBUILDABLE_DERIVED = 2;
+  RETRIEVAL_STORAGE_CLASSIFICATION_AMBIGUOUS_LEGACY = 3;
+}
+
+enum RetrievalStorageItemKind {
+  RETRIEVAL_STORAGE_ITEM_KIND_UNSPECIFIED = 0;
+  RETRIEVAL_STORAGE_ITEM_KIND_DOMAIN_CATALOG = 1;
+  RETRIEVAL_STORAGE_ITEM_KIND_EMBEDDING_SET = 2;
+  RETRIEVAL_STORAGE_ITEM_KIND_AUTHORITATIVE_VECTOR_SEGMENT = 3;
+  RETRIEVAL_STORAGE_ITEM_KIND_INFERENCE_ATTEMPT_LOG = 4;
+  RETRIEVAL_STORAGE_ITEM_KIND_TRANSACTION_LOG = 5;
+  RETRIEVAL_STORAGE_ITEM_KIND_INDEX_GENERATION = 6;
+  RETRIEVAL_STORAGE_ITEM_KIND_LEXICAL_GENERATION = 7;
+  RETRIEVAL_STORAGE_ITEM_KIND_LEGACY_SEMANTIC_ROOT = 8;
+  RETRIEVAL_STORAGE_ITEM_KIND_LEGACY_LEXICAL_ROOT = 9;
+  RETRIEVAL_STORAGE_ITEM_KIND_UNKNOWN_ROOT = 10;
+}
+
+enum RetrievalStorageItemState {
+  RETRIEVAL_STORAGE_ITEM_STATE_UNSPECIFIED = 0;
+  RETRIEVAL_STORAGE_ITEM_STATE_HEALTHY = 1;
+  RETRIEVAL_STORAGE_ITEM_STATE_STALE = 2;
+  RETRIEVAL_STORAGE_ITEM_STATE_CORRUPT = 3;
+  RETRIEVAL_STORAGE_ITEM_STATE_QUARANTINED = 4;
+  RETRIEVAL_STORAGE_ITEM_STATE_MIGRATION_REQUIRED = 5;
+  RETRIEVAL_STORAGE_ITEM_STATE_UNKNOWN = 6;
+}
+
+message RetrievalStorageInventoryItem {
+  // item_id is a stable opaque inventory identity, not a filesystem path.
+  string item_id = 1;
+  RetrievalStorageClassification classification = 2;
+  RetrievalStorageItemKind kind = 3;
+  RetrievalStorageItemState state = 4;
+  mycel.common.v1.ResourceScope scope = 5;
+  string resource_id = 6;
+  string version_id = 7;
+  uint64 node_id = 8;
+  string format_id = 9;
+  bool regenerable = 10;
+  bool externally_generated = 11;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 12;
+}
+
+message RetrievalStorageInspection {
+  mycel.common.v1.ResourceScope scope = 1;
+  mycel.common.v1.DomainRevision inspected_revision = 2;
+  bytes inventory_digest = 3;
+  repeated RetrievalStorageInventoryItem items = 4;
+  bool readiness_blocked = 5;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 6;
+  google.protobuf.Timestamp inspect_time = 7;
+}
+
+message InspectRetrievalStorageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+}
+
+message InspectRetrievalStorageResponse {
+  RetrievalStorageInspection inspection = 1;
+}
+
+enum RetrievalStorageAction {
+  RETRIEVAL_STORAGE_ACTION_UNSPECIFIED = 0;
+  // Revalidates the current inventory and performs no mutation.
+  RETRIEVAL_STORAGE_ACTION_VALIDATE = 1;
+  // Fences/quarantines selected rebuildable artifacts and schedules rebuilds.
+  RETRIEVAL_STORAGE_ACTION_REBUILD_DERIVED = 2;
+  // Archives selected ambiguous legacy roots before removing their serving use.
+  RETRIEVAL_STORAGE_ACTION_ARCHIVE_AMBIGUOUS_LEGACY = 3;
+  // Deletes authoritative embedding data only through replicated tombstone or
+  // deletion transactions after every mandatory safeguard is satisfied.
+  RETRIEVAL_STORAGE_ACTION_RESET_AUTHORITATIVE_EMBEDDINGS = 4;
+}
+
+enum RetrievalStorageConsequence {
+  RETRIEVAL_STORAGE_CONSEQUENCE_UNSPECIFIED = 0;
+  RETRIEVAL_STORAGE_CONSEQUENCE_READINESS_BLOCKED_DURING_ACTION = 1;
+  RETRIEVAL_STORAGE_CONSEQUENCE_DERIVED_REBUILD_REQUIRED = 2;
+  RETRIEVAL_STORAGE_CONSEQUENCE_LEGACY_ARCHIVE_CREATED = 3;
+  RETRIEVAL_STORAGE_CONSEQUENCE_AUTHORITATIVE_EMBEDDINGS_REMOVED = 4;
+  RETRIEVAL_STORAGE_CONSEQUENCE_EXTERNAL_DATA_MAY_NOT_REGENERATE = 5;
+  RETRIEVAL_STORAGE_CONSEQUENCE_BACKUP_RESTORE_REQUIRED_FOR_ROLLBACK = 6;
+}
+
+message RetrievalStorageActionRequirements {
+  bool requires_domain_quiescence = 1;
+  bool requires_verified_backup = 2;
+  bool requires_external_data_acknowledgement = 3;
+  bool development_only = 4;
+}
+
+message RetrievalStorageActionPlan {
+  string plan_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  RetrievalStorageAction action = 3;
+  mycel.common.v1.DomainRevision base_revision = 4;
+  bytes inventory_digest = 5;
+  bytes plan_digest = 6;
+  // confirmation_token is opaque, daemon-local, scope/action/digest bound, and
+  // consumed after a successful apply. Clients must not construct it.
+  bytes confirmation_token = 7;
+  repeated string selected_item_ids = 8;
+  repeated RetrievalStorageConsequence consequences = 9;
+  RetrievalStorageActionRequirements requirements = 10;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 11;
+  bool applicable = 12;
+  google.protobuf.Timestamp expire_time = 13;
+}
+
+message PlanRetrievalStorageActionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  RetrievalStorageAction action = 2;
+  // inventory_digest must come from a current inspection.
+  bytes inventory_digest = 3;
+  repeated string selected_item_ids = 4;
+}
+
+message PlanRetrievalStorageActionResponse {
+  RetrievalStorageActionPlan plan = 1;
+}
+
+message ApplyRetrievalStorageActionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string plan_id = 2;
+  bytes plan_digest = 3;
+  bytes confirmation_token = 4;
+  // verified_backup_set_id is an opaque server-known backup identity, not a
+  // path, URI, credential, or caller assertion.
+  string verified_backup_set_id = 5;
+  bool acknowledge_external_data_cannot_be_regenerated = 6;
+  string idempotency_key = 7;
+}
+
+message ApplyRetrievalStorageActionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message GetRetrievalStorageOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+}
+
+message GetRetrievalStorageOperationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListRetrievalStorageOperationsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  repeated RetrievalStorageAction action = 2;
+  repeated mycel.common.v1.OperationState state = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListRetrievalStorageOperationsResponse {
+  repeated mycel.common.v1.LongRunningOperation operations = 1;
+  string next_page_token = 2;
+}
+
+message WatchRetrievalStorageOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+  mycel.common.v1.OperationWatchCursor cursor = 3;
+}
+
+message WatchRetrievalStorageOperationResponse {
+  uint64 event_sequence = 1;
+  mycel.common.v1.LongRunningOperation operation = 2;
+  mycel.common.v1.OperationWatchCursor cursor = 3;
+}
+
+message CancelRetrievalStorageOperationRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string operation_id = 2;
+}
+
+message CancelRetrievalStorageOperationResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}

@@ -45,6 +45,29 @@ ALLOWED_GRPC_CODES = {
 CAPABILITY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 REASON_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]*$")
 OPERATION_PATTERN = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+PHASE12_REMOVED_FILES = {
+    "mycel/admin/v1/intelligence_access.proto",
+    "mycel/admin/v1/lexical_maintenance.proto",
+    "mycel/admin/v1/semantic.proto",
+    "mycel/admin/v1/semantic_maintenance.proto",
+    "mycel/admin/v1/semantic_migration.proto",
+    "mycel/client/v1/search.proto",
+    "mycel/client/v1/semantic.proto",
+    "mycel/common/v1/intelligence_access.proto",
+}
+PHASE12_REMOVED_SERVICES = {
+    "AdminIntelligenceAccessCredentialService",
+    "AdminIntelligenceAccessGrantService",
+    "AdminIntelligenceAccessPolicyService",
+    "AdminIntelligenceAccessProfileService",
+    "AdminIntelligenceAccessUsageService",
+    "AdminLexicalMaintenanceService",
+    "AdminSemanticMaintenanceService",
+    "AdminSemanticMigrationService",
+    "AdminSemanticService",
+    "SearchService",
+    "SemanticService",
+}
 
 
 def load(name: str) -> dict:
@@ -194,6 +217,151 @@ def validate_descriptor_shape() -> None:
         raise AssertionError("HNSW maximum-connections contract changed")
     if hnsw.get("construction_effort") != {"minimum": 16, "maximum": 4096, "default": 200}:
         raise AssertionError("HNSW construction-effort contract changed")
+
+    lexical = contract.get("phase7_lexical", {})
+    if lexical.get("expression_message") != "mycel.common.v1.LexicalExpression":
+        raise AssertionError("Phase 7 lexical expressions must be owned by mycel.common.v1")
+    if lexical.get("expression_oneof") != "expression":
+        raise AssertionError("Phase 7 lexical expression must use the expression oneof")
+    if lexical.get("expression_branches") != [
+        "term",
+        "and_expression",
+        "or_expression",
+        "not_expression",
+        "phrase",
+        "field",
+        "keyword",
+    ]:
+        raise AssertionError("Phase 7 lexical expression branches changed")
+    if lexical.get("field_identity") != "lexical_field_id":
+        raise AssertionError("Phase 7 lexical fields must use stable lexical_field_id")
+    for key in (
+        "display_path_identity_forbidden",
+        "not_requires_eligible_universe",
+        "phrase_cross_field_forbidden",
+        "immutable_index_analyzer_versions",
+        "retrieval_execution_deferred_to_phase8",
+    ):
+        if lexical.get(key) is not True:
+            raise AssertionError(f"Phase 7 lexical invariant {key} changed")
+    if lexical.get("ranking_message") != "mycel.common.v1.LexicalRankingConfiguration":
+        raise AssertionError("Phase 7 lexical ranking message changed")
+    if lexical.get("ranking_algorithms") != ["BM25", "BM25F"]:
+        raise AssertionError("Phase 7 lexical ranking algorithms changed")
+    if lexical.get("index_configuration_message") != "mycel.admin.v1.LexicalIndexConfiguration":
+        raise AssertionError("Phase 7 lexical index configuration message changed")
+
+    phase8 = contract.get("phase8_lexical_retrieval", {})
+    if phase8.get("spec_message") != "mycel.client.v1.LexicalRetrievalSpec":
+        raise AssertionError("Phase 8 lexical retrieval spec changed")
+    if phase8.get("retrieval_oneof_branch") != "lexical":
+        raise AssertionError("Phase 8 lexical retrieval must use the lexical oneof branch")
+    if phase8.get("population_message") != "mycel.client.v1.LexicalPopulationSelector":
+        raise AssertionError("Phase 8 lexical population selector changed")
+    if phase8.get("population_identity_fields") != ["index_id", "index_version_id"]:
+        raise AssertionError("Phase 8 lexical population identity changed")
+    if phase8.get("eligible_universe_field") != "eligible_entities":
+        raise AssertionError("Phase 8 lexical eligible universe changed")
+    if phase8.get("projection_filter_field") != "projection_ids":
+        raise AssertionError("Phase 8 lexical projection filter changed")
+    if phase8.get("result_evidence_message") != "mycel.client.v1.LexicalRetrievalEvidence":
+        raise AssertionError("Phase 8 lexical result evidence changed")
+    if phase8.get("stable_document_identity_field") != "lexical_document_id":
+        raise AssertionError("Phase 8 lexical document identity changed")
+    if phase8.get("stable_projection_identity_field") != "projection_id":
+        raise AssertionError("Phase 8 lexical projection identity changed")
+    if phase8.get("matched_field_identity") != "matched_lexical_field_ids":
+        raise AssertionError("Phase 8 lexical matched-field evidence changed")
+    if phase8.get("coverage_budget_fields") != [
+        "maximum_query_local_lexical_documents",
+        "maximum_lexical_source_bytes",
+        "maximum_lexical_fallback_documents",
+    ]:
+        raise AssertionError("Phase 8 lexical coverage budget changed")
+    for key in (
+        "raw_terms_in_evidence_forbidden",
+        "snapshot_complete_never_degrades_to_index_only",
+        "mixed_acl_result_filtering_forbidden",
+        "legacy_translation_required_before_cutover",
+    ):
+        if phase8.get(key) is not True:
+            raise AssertionError(f"Phase 8 lexical invariant {key} changed")
+
+    phase9 = contract.get("phase9_query_retrieval", {})
+    if phase9.get("typed_parameter_message") != "mycel.client.v1.QueryParameterValue":
+        raise AssertionError("Phase 9 typed query parameter message changed")
+    if phase9.get("typed_parameter_oneof") != "value":
+        raise AssertionError("Phase 9 typed query parameter must use the value oneof")
+    if phase9.get("typed_parameter_branches") != ["scalar_or_structured", "typed_vector"]:
+        raise AssertionError("Phase 9 typed query parameter branches changed")
+    if phase9.get("typed_vector_message") != "mycel.client.v1.TypedQueryVector":
+        raise AssertionError("Phase 9 query vectors must reuse TypedQueryVector")
+    if phase9.get("gql_parameter_maps") != [
+        "ExecuteGQLRequest.params",
+        "ExplainGQLRequest.params",
+        "ExecuteGQLScriptRequest.params",
+    ]:
+        raise AssertionError("Phase 9 GQL typed parameter surfaces changed")
+    if phase9.get("resource_limits_message") != "mycel.client.v1.QueryResourceLimits":
+        raise AssertionError("Phase 9 query resource limits message changed")
+    if phase9.get("typed_result_values") != ["score", "rank", "evidence"]:
+        raise AssertionError("Phase 9 typed result values changed")
+    for key in (
+        "resource_limits_caller_lowered",
+        "search_clause_retrieval_inputs_are_parameters",
+        "structural_resource_ids_are_literals",
+        "semantic_similar_removed",
+        "read_write_retrieval_rejected",
+        "explain_side_effect_free",
+    ):
+        if phase9.get(key) is not True:
+            raise AssertionError(f"Phase 9 query invariant {key} changed")
+    if phase9.get("zero_means_unbounded") is not False:
+        raise AssertionError("Phase 9 zero resource limits must not mean unbounded")
+    if phase9.get("text_contains_ranked") is not False:
+        raise AssertionError("Phase 9 TEXT_CONTAINS must remain non-ranked")
+
+    phase10 = contract.get("phase10_search_profiles", {})
+    expected_phase10 = {
+        "admin_service": "mycel.admin.v1.AdminSearchProfileService",
+        "profile_message": "mycel.admin.v1.SearchProfile",
+        "version_message": "mycel.admin.v1.SearchProfileVersion",
+        "validation_plan_message": "mycel.admin.v1.SearchProfileValidationPlan",
+        "runtime_parameter_message": "mycel.client.v1.SearchProfileParameterValue",
+        "retrieval_oneof_branch": "composed",
+        "execute_rpc": "ExecuteSearchProfile",
+        "explain_rpc": "ExplainSearchProfile",
+        "fusion_algorithm": "WEIGHTED_RECIPROCAL_RANK",
+        "default_reciprocal_rank_constant": 60,
+    }
+    for key, value in expected_phase10.items():
+        if phase10.get(key) != value:
+            raise AssertionError(f"Phase 10 Search Profile contract {key} changed")
+    for key in (
+        "profile_inputs_are_parameters",
+        "profile_ids_are_structural",
+        "active_version_resolves_before_cache_lookup",
+        "graph_constraint_is_mandatory",
+        "read_write_retrieval_rejected",
+        "explain_side_effect_free",
+    ):
+        if phase10.get(key) is not True:
+            raise AssertionError(f"Phase 10 Search Profile invariant {key} changed")
+    for key in ("graph_expansion_inherits_score", "typed_vector_invokes_provider"):
+        if phase10.get(key) is not False:
+            raise AssertionError(f"Phase 10 Search Profile invariant {key} changed")
+
+    phase12 = contract.get("phase12_removal", {})
+    if set(phase12.get("removed_proto_files", [])) != PHASE12_REMOVED_FILES:
+        raise AssertionError("Phase 12 removed proto file contract changed")
+    if phase12.get("removal_ledger") != "api/proto/REMOVED_SYMBOLS.md":
+        raise AssertionError("Phase 12 removal ledger path changed")
+    if phase12.get("forbidden_top_level_prefixes") != ["Semantic", "IntelligenceAccess"]:
+        raise AssertionError("Phase 12 forbidden top-level prefixes changed")
+    if phase12.get("domain_semantic_mode_removed") is not True:
+        raise AssertionError("Phase 12 must remove Domain.semantic_mode")
+    if phase12.get("persisted_format_removal_authorized") is not False:
+        raise AssertionError("Phase 12 must retain the persisted-format removal boundary")
 
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
@@ -617,10 +785,6 @@ def validate_phase5_proto_shapes() -> None:
     ):
         if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
             raise AssertionError(f"{retrieval_relative}: missing message {message}")
-    for deferred_rpc in ("ExecuteSearchProfile", "ExplainSearchProfile"):
-        if re.search(rf"\brpc\s+{deferred_rpc}\s*\(", retrieval_text):
-            raise AssertionError(f"{retrieval_relative}: {deferred_rpc} must not be advertised in Phase 5")
-
     vector_input = re.search(
         r"message\s+VectorQueryInput\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL
     )
@@ -637,9 +801,9 @@ def validate_phase5_proto_shapes() -> None:
         raise AssertionError("retrieval.proto: RetrievalSpec must use a retrieval oneof")
     if re.search(r"\bVectorRetrievalSpec\s+vector\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
         raise AssertionError("retrieval.proto: Phase 5 RetrievalSpec must expose vector retrieval")
-    for deferred in ("lexical", "composed", "hybrid", "search_profile"):
-        if re.search(rf"\b{deferred}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
-            raise AssertionError(f"retrieval.proto: deferred {deferred} retrieval is advertised early")
+    for forbidden in ("hybrid", "search_profile"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", retrieval_spec.group("body")):
+            raise AssertionError(f"retrieval.proto: unsupported {forbidden} retrieval branch is advertised")
 
     require_proto_fields(
         "mycel/client/v1/retrieval.proto",
@@ -761,6 +925,511 @@ def validate_phase6_proto_shapes() -> None:
         vector_configuration.group("body"),
     ) is None:
         raise AssertionError(f"{relative}: VectorIndexConfiguration.hnsw must use field 5")
+
+
+def validate_phase7_proto_shapes() -> None:
+    lexical_relative = "mycel/common/v1/lexical.proto"
+    lexical_text = proto_text(lexical_relative)
+
+    expression = re.search(
+        r"message\s+LexicalExpression\s*\{(?P<body>.*?)\n\}",
+        lexical_text,
+        re.DOTALL,
+    )
+    if expression is None or "oneof expression" not in expression.group("body"):
+        raise AssertionError(f"{lexical_relative}: LexicalExpression must use expression oneof")
+    expression_fields = {
+        "term": "LexicalTermExpression",
+        "and_expression": "LexicalBooleanExpression",
+        "or_expression": "LexicalBooleanExpression",
+        "not_expression": "LexicalNotExpression",
+        "phrase": "LexicalPhraseExpression",
+        "field": "LexicalFieldExpression",
+        "keyword": "LexicalKeywordExpression",
+    }
+    for name, type_name in expression_fields.items():
+        if re.search(
+            rf"\b{re.escape(type_name)}\s+{re.escape(name)}\s*=\s*\d+\s*;",
+            expression.group("body"),
+        ) is None:
+            raise AssertionError(f"{lexical_relative}: LexicalExpression is missing {name}")
+
+    require_proto_fields(
+        lexical_relative,
+        "LexicalFieldExpression",
+        {"lexical_field_id": "string", "child": "LexicalExpression"},
+    )
+    require_proto_fields(
+        lexical_relative,
+        "LexicalKeywordExpression",
+        {"lexical_field_id": "string", "value": "string"},
+    )
+    for symbol in (
+        "LEXICAL_RANKING_ALGORITHM_BM25",
+        "LEXICAL_RANKING_ALGORITHM_BM25F",
+    ):
+        if symbol not in lexical_text:
+            raise AssertionError(f"{lexical_relative}: missing {symbol}")
+    ranking = re.search(
+        r"message\s+LexicalRankingConfiguration\s*\{(?P<body>.*?)\n\}",
+        lexical_text,
+        re.DOTALL,
+    )
+    if ranking is None:
+        raise AssertionError(f"{lexical_relative}: missing LexicalRankingConfiguration")
+    ranking_body = ranking.group("body")
+    for field in ("k1", "b"):
+        if re.search(rf"\boptional\s+double\s+{field}\s*=\s*\d+\s*;", ranking_body) is None:
+            raise AssertionError(f"{lexical_relative}: ranking {field} must be optional double")
+    if re.search(r"\brepeated\s+LexicalFieldRanking\s+fields\s*=\s*\d+\s*;", ranking_body) is None:
+        raise AssertionError(f"{lexical_relative}: ranking fields must be repeated LexicalFieldRanking")
+
+    index_relative = "mycel/admin/v1/index.proto"
+    index_text = proto_text(index_relative)
+    membership = re.search(
+        r"message\s+IndexMembershipDefinition\s*\{(?P<body>.*?)\n\}",
+        index_text,
+        re.DOTALL,
+    )
+    if membership is None or re.search(
+        r"\brepeated\s+LexicalDocumentProjection\s+lexical_projections\s*=\s*2\s*;",
+        membership.group("body"),
+    ) is None:
+        raise AssertionError(f"{index_relative}: lexical projection membership must use field 2")
+    require_proto_fields(
+        index_relative,
+        "LexicalDocumentProjection",
+        {
+            "projection_id": "string",
+            "entity_kind": "mycel.common.v1.EntityKind",
+        },
+    )
+    projection = re.search(
+        r"message\s+LexicalDocumentProjection\s*\{(?P<body>.*?)\n\}",
+        index_text,
+        re.DOTALL,
+    )
+    if projection is None or re.search(
+        r"\brepeated\s+LexicalFieldConfiguration\s+fields\s*=\s*3\s*;",
+        projection.group("body"),
+    ) is None:
+        raise AssertionError(f"{index_relative}: lexical document projection fields changed")
+    require_proto_fields(
+        index_relative,
+        "LexicalFieldConfiguration",
+        {
+            "lexical_field_id": "string",
+            "source_field_id": "string",
+            "index_analyzer_version_id": "string",
+            "search_analyzer_version_id": "string",
+            "emit_positions": "bool",
+            "emit_offsets": "bool",
+        },
+    )
+    require_proto_fields(
+        index_relative,
+        "LexicalIndexConfiguration",
+        {"default_ranking": "mycel.common.v1.LexicalRankingConfiguration"},
+    )
+    require_proto_fields(
+        index_relative,
+        "IndexVersion",
+        {"lexical_configuration": "LexicalIndexConfiguration"},
+    )
+    require_proto_fields(
+        index_relative,
+        "CreateIndexVersionRequest",
+        {"lexical_configuration": "LexicalIndexConfiguration"},
+    )
+    if "INDEX_ALGORITHM_LEXICAL_NATIVE = 3;" not in index_text:
+        raise AssertionError(f"{index_relative}: missing native lexical algorithm identity")
+
+    for text, relative in ((lexical_text, lexical_relative), (index_text, index_relative)):
+        for forbidden_field in (
+            "file_path",
+            "segment_id",
+            "slot",
+            "offset",
+            "physical_location",
+            "posting_offset",
+            "dictionary_offset",
+        ):
+            if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", text):
+                raise AssertionError(f"{relative}: public physical field {forbidden_field} is forbidden")
+
+
+def validate_phase8_proto_shapes() -> None:
+    retrieval_relative = "mycel/client/v1/retrieval.proto"
+    retrieval_text = proto_text(retrieval_relative)
+    retrieval_spec = re.search(
+        r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if retrieval_spec is None or re.search(
+        r"\bLexicalRetrievalSpec\s+lexical\s*=\s*2\s*;",
+        retrieval_spec.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical retrieval must use branch 2")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalPopulationSelector",
+        {"index_id": "string", "index_version_id": "string"},
+    )
+    population = re.search(
+        r"message\s+LexicalPopulationSelector\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if population is None:
+        raise AssertionError(f"{retrieval_relative}: missing LexicalPopulationSelector")
+    if re.search(r"\brepeated\s+string\s+projection_ids\s*=\s*3\s*;", population.group("body")) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical projection filter changed")
+    if re.search(
+        r"\brepeated\s+RetrievalEntityRef\s+eligible_entities\s*=\s*4\s*;",
+        population.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical eligible universe changed")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalRetrievalSpec",
+        {
+            "expression": "mycel.common.v1.LexicalExpression",
+            "population": "LexicalPopulationSelector",
+            "ranking": "mycel.common.v1.LexicalRankingConfiguration",
+            "limit": "uint32",
+            "policy": "mycel.common.v1.RetrievalPolicy",
+        },
+    )
+    lexical_spec = re.search(
+        r"message\s+LexicalRetrievalSpec\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if lexical_spec is None or re.search(
+        r"\boptional\s+double\s+minimum_score\s*=\s*5\s*;",
+        lexical_spec.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical minimum score changed")
+
+    require_proto_fields(
+        retrieval_relative,
+        "LexicalRetrievalEvidence",
+        {
+            "lexical_document_id": "string",
+            "projection_id": "string",
+            "index_id": "string",
+            "index_version_id": "string",
+            "index_generation_id": "string",
+            "ranking_algorithm": "mycel.common.v1.LexicalRankingAlgorithm",
+        },
+    )
+    lexical_evidence = re.search(
+        r"message\s+LexicalRetrievalEvidence\s*\{(?P<body>.*?)\n\}",
+        retrieval_text,
+        re.DOTALL,
+    )
+    if lexical_evidence is None or re.search(
+        r"\brepeated\s+string\s+matched_lexical_field_ids\s*=\s*7\s*;",
+        lexical_evidence.group("body"),
+    ) is None:
+        raise AssertionError(f"{retrieval_relative}: lexical matched-field evidence changed")
+    for forbidden in ("matched_terms", "query_text", "source_text", "normalized_terms"):
+        if re.search(rf"\b{forbidden}\s*=\s*\d+\s*;", lexical_evidence.group("body")):
+            raise AssertionError(f"{retrieval_relative}: lexical evidence exposes {forbidden}")
+
+    require_proto_fields(
+        retrieval_relative,
+        "RetrievalResult",
+        {"lexical_evidence": "LexicalRetrievalEvidence"},
+    )
+    require_proto_fields(
+        retrieval_relative,
+        "ExplainRetrievalResponse",
+        {"resolved_lexical_ranking": "mycel.common.v1.LexicalRankingConfiguration"},
+    )
+    for operator in (
+        "LEXICAL_TERM_SCAN",
+        "LEXICAL_DICTIONARY_SCAN",
+        "LEXICAL_POSTING_INTERSECT",
+        "LEXICAL_POSTING_UNION",
+        "LEXICAL_POSTING_DIFFERENCE",
+        "LEXICAL_PHRASE_MATCH",
+        "LEXICAL_SCORE",
+        "LEXICAL_DELTA_SCAN",
+    ):
+        if f"RETRIEVAL_PLAN_OPERATOR_KIND_{operator}" not in retrieval_text:
+            raise AssertionError(f"{retrieval_relative}: missing {operator} explain operator")
+
+    common_relative = "mycel/common/v1/retrieval.proto"
+    require_proto_fields(
+        common_relative,
+        "CoverageBudget",
+        {
+            "maximum_query_local_lexical_documents": "optional uint64",
+            "maximum_lexical_source_bytes": "optional uint64",
+            "maximum_lexical_fallback_documents": "optional uint64",
+        },
+    )
+    require_proto_fields(
+        common_relative,
+        "RetrievalPathEvidence",
+        {
+            "query_local_lexical_documents": "uint64",
+            "lexical_source_bytes_analyzed": "uint64",
+            "lexical_fallback_documents_scored": "uint64",
+        },
+    )
+    require_proto_fields(
+        common_relative,
+        "RetrievalExecutionStatistics",
+        {
+            "lexical_documents_analyzed": "uint64",
+            "lexical_source_bytes_read": "uint64",
+            "postings_decoded": "uint64",
+        },
+    )
+    for forbidden_field in (
+        "file_path",
+        "segment_id",
+        "slot",
+        "offset",
+        "posting_offset",
+        "dictionary_offset",
+    ):
+        if re.search(rf"\b[a-zA-Z0-9_.<>]+\s+{forbidden_field}\s*=\s*\d+\s*;", retrieval_text):
+            raise AssertionError(f"{retrieval_relative}: public physical field {forbidden_field} is forbidden")
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    if "LEXICAL_FALLBACK_DOCUMENT_LIMIT_EXCEEDED" not in reasons:
+        raise AssertionError("Phase 8 lexical fallback limit reason is missing")
+
+
+def validate_phase9_proto_shapes() -> None:
+    relative = "mycel/client/v1/query.proto"
+    text = proto_text(relative)
+
+    parameter = re.search(
+        r"message\s+QueryParameterValue\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if parameter is None or "oneof value" not in parameter.group("body"):
+        raise AssertionError(f"{relative}: QueryParameterValue must use value oneof")
+    for field, type_name in (
+        ("scalar_or_structured", "google.protobuf.Value"),
+        ("typed_vector", "TypedQueryVector"),
+    ):
+        if re.search(
+            rf"\b{re.escape(type_name)}\s+{field}\s*=\s*\d+\s*;",
+            parameter.group("body"),
+        ) is None:
+            raise AssertionError(f"{relative}: QueryParameterValue is missing {field}")
+
+    for message in ("ExecuteGQLRequest", "ExplainGQLRequest", "ExecuteGQLScriptRequest"):
+        body = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if body is None or "map<string, QueryParameterValue> params" not in body.group("body"):
+            raise AssertionError(f"{relative}: {message}.params must use QueryParameterValue")
+        if "google.protobuf.Value> params" in body.group("body"):
+            raise AssertionError(f"{relative}: {message}.params retains untyped values")
+
+    limits = re.search(
+        r"message\s+QueryResourceLimits\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if limits is None:
+        raise AssertionError(f"{relative}: missing QueryResourceLimits")
+    for field in (
+        "maximum_retrieval_paths",
+        "maximum_term_expansions",
+        "maximum_postings_or_index_entries",
+        "maximum_candidates_examined",
+        "maximum_vectors_scored",
+        "maximum_graph_start_nodes",
+        "maximum_nodes_loaded",
+        "maximum_edges_loaded",
+        "maximum_adjacency_calls",
+        "maximum_intermediate_rows",
+        "maximum_output_rows",
+        "maximum_retained_memory_bytes",
+    ):
+        if re.search(rf"\boptional\s+uint64\s+{field}\s*=\s*\d+\s*;", limits.group("body")) is None:
+            raise AssertionError(f"{relative}: QueryResourceLimits.{field} must be optional uint64")
+    for field in ("maximum_parallel_workers", "maximum_traversal_depth"):
+        if re.search(rf"\boptional\s+uint32\s+{field}\s*=\s*\d+\s*;", limits.group("body")) is None:
+            raise AssertionError(f"{relative}: QueryResourceLimits.{field} must be optional uint32")
+    if "google.protobuf.Duration maximum_execution_time" not in limits.group("body"):
+        raise AssertionError(f"{relative}: QueryResourceLimits is missing maximum_execution_time")
+
+    for message in (
+        "ExecuteQueryRequest",
+        "ExecuteGQLRequest",
+        "ExplainQueryRequest",
+        "ExplainGQLRequest",
+        "ExecuteGQLScriptRequest",
+    ):
+        body = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if body is None or re.search(
+            r"\bQueryResourceLimits\s+resource_limits\s*=\s*\d+\s*;", body.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: {message} is missing resource_limits")
+
+    query_value = re.search(r"message\s+QueryValue\s*\{(?P<body>.*?)\n\}", text, re.DOTALL)
+    if query_value is None:
+        raise AssertionError(f"{relative}: missing QueryValue")
+    for field, type_name in (
+        ("score", "QueryScoreValue"),
+        ("rank", "QueryRankValue"),
+        ("evidence", "QueryRetrievalEvidence"),
+    ):
+        if re.search(
+            rf"\b{type_name}\s+{field}\s*=\s*\d+\s*;", query_value.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: QueryValue is missing typed {field}")
+
+    diagnostics = re.search(
+        r"message\s+QueryDiagnostics\s*\{(?P<body>.*?)\n\}", text, re.DOTALL
+    )
+    if diagnostics is None:
+        raise AssertionError(f"{relative}: missing QueryDiagnostics")
+    for field, type_name in (
+        ("gql_retrieval_extension_version", "string"),
+        ("planner_resource_policy_version", "string"),
+        ("executable_in_selected_transaction", "bool"),
+        ("plan_cache_statistics", "QueryPlanCacheStatistics"),
+    ):
+        if re.search(
+            rf"\b{type_name}\s+{field}\s*=\s*\d+\s*;", diagnostics.group("body")
+        ) is None:
+            raise AssertionError(f"{relative}: QueryDiagnostics is missing {field}")
+    if "repeated QueryResourceLimitEvidence resource_limit_evidence" not in diagnostics.group("body"):
+        raise AssertionError(f"{relative}: QueryDiagnostics is missing resource limit evidence")
+    if "repeated QueryExecutionPrecondition execution_preconditions" not in diagnostics.group("body"):
+        raise AssertionError(f"{relative}: QueryDiagnostics is missing execution preconditions")
+
+    expr = re.search(r"message\s+Expr\s*\{(?P<body>.*?)\n\}", text, re.DOTALL)
+    if expr is None or 'reserved "semantic";' not in expr.group("body") or "reserved 11;" not in expr.group("body"):
+        raise AssertionError(f"{relative}: removed semantic expression field must be reserved")
+    if re.search(r"message\s+SemanticSearchExpr\s*\{", text):
+        raise AssertionError(f"{relative}: SemanticSearchExpr must be removed in Phase 9")
+    if re.search(r"\bSemanticSearchExpr\s+semantic\s*=", text):
+        raise AssertionError(f"{relative}: semantic expression branch remains")
+
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    required_reasons = {
+        "QUERY_GQL_BYTES_LIMIT_EXCEEDED",
+        "QUERY_SCRIPT_BYTES_LIMIT_EXCEEDED",
+        "QUERY_SCRIPT_STATEMENT_LIMIT_EXCEEDED",
+        "QUERY_PARAMETER_COUNT_LIMIT_EXCEEDED",
+        "QUERY_PARAMETER_BYTES_LIMIT_EXCEEDED",
+        "QUERY_TEXT_BYTES_LIMIT_EXCEEDED",
+        "QUERY_RETRIEVAL_PATH_LIMIT_EXCEEDED",
+        "QUERY_TERM_EXPANSION_LIMIT_EXCEEDED",
+        "QUERY_POSTINGS_OR_INDEX_ENTRY_LIMIT_EXCEEDED",
+        "QUERY_CANDIDATE_LIMIT_EXCEEDED",
+        "QUERY_VECTOR_LIMIT_EXCEEDED",
+        "QUERY_GRAPH_START_LIMIT_EXCEEDED",
+        "QUERY_NODE_LIMIT_EXCEEDED",
+        "QUERY_EDGE_LIMIT_EXCEEDED",
+        "QUERY_ADJACENCY_CALL_LIMIT_EXCEEDED",
+        "QUERY_INTERMEDIATE_ROW_LIMIT_EXCEEDED",
+        "QUERY_OUTPUT_ROW_LIMIT_EXCEEDED",
+        "QUERY_RETAINED_MEMORY_LIMIT_EXCEEDED",
+        "QUERY_PARALLEL_WORKER_LIMIT_EXCEEDED",
+        "QUERY_TRAVERSAL_DEPTH_LIMIT_EXCEEDED",
+        "QUERY_DEADLINE_EXCEEDED",
+    }
+    missing = sorted(required_reasons - reasons)
+    if missing:
+        raise AssertionError(f"Phase 9 query resource reasons are missing: {missing}")
+
+
+def validate_phase10_proto_shapes() -> None:
+    mapping = load("operation-rpc-map.json")
+    mapped = {item["service"]: item for item in mapping["services"]}
+    service = mapped["AdminSearchProfileService"]
+    relative = service["proto_file"]
+    require_proto_service_rpcs(relative, service["service"], [item["rpc"] for item in service["operations"]])
+    text = proto_text(relative)
+    for operation in service["operations"]:
+        for message in (operation["request"], operation["response"]):
+            if re.search(rf"message\s+{re.escape(message)}\s*\{{", text) is None:
+                raise AssertionError(f"{relative}: missing message {message}")
+        request = re.search(rf"message\s+{re.escape(operation['request'])}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        response = re.search(rf"message\s+{re.escape(operation['response'])}\s*\{{(?P<body>.*?)\n\}}", text, re.DOTALL)
+        if request is None or response is None:
+            raise AssertionError(f"{relative}: cannot inspect {operation['rpc']} messages")
+        if operation["idempotency"] == "idempotency_key" and not re.search(r"\bstring\s+idempotency_key\s*=\s*\d+\s*;", request.group("body")):
+            raise AssertionError(f"{relative}: {operation['request']} is missing idempotency_key")
+        if operation["pagination"]:
+            if not re.search(r"\b(?:int32|uint32)\s+page_size\s*=\s*\d+\s*;", request.group("body")):
+                raise AssertionError(f"{relative}: {operation['request']} is missing page_size")
+            if not re.search(r"\bstring\s+page_token\s*=\s*\d+\s*;", request.group("body")):
+                raise AssertionError(f"{relative}: {operation['request']} is missing page_token")
+            if not re.search(r"\bstring\s+next_page_token\s*=\s*\d+\s*;", response.group("body")):
+                raise AssertionError(f"{relative}: {operation['response']} is missing next_page_token")
+
+    for message in ("SearchProfile", "SearchProfileVersion", "SearchProfileValidationPlan"):
+        if re.search(rf"message\s+{message}\s*\{{", text) is None:
+            raise AssertionError(f"{relative}: missing {message}")
+    require_proto_fields(relative, "SearchProfileVersion", {
+        "search_profile_version_id": "string",
+        "structural_fingerprint": "bytes",
+        "lifecycle": "SearchProfileVersionLifecycle",
+        "activation_revision": "mycel.common.v1.DomainRevision",
+        "etag": "bytes",
+    })
+    require_proto_fields(relative, "SearchProfileValidationPlan", {
+        "validation_plan_id": "string",
+        "profile_structural_fingerprint": "bytes",
+        "validation_digest": "bytes",
+        "valid": "bool",
+    })
+
+    retrieval_relative = mapped["RetrievalService"]["proto_file"]
+    retrieval_text = proto_text(retrieval_relative)
+    require_proto_service_rpcs(retrieval_relative, "RetrievalService", [
+        "ExecuteRetrieval", "ExplainRetrieval", "ExecuteSearchProfile", "ExplainSearchProfile",
+    ])
+    retrieval_spec = re.search(r"message\s+RetrievalSpec\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL)
+    if retrieval_spec is None or re.search(r"\bComposedRetrievalSpec\s+composed\s*=\s*\d+\s*;", retrieval_spec.group("body")) is None:
+        raise AssertionError("retrieval.proto: Phase 10 RetrievalSpec must expose composed retrieval")
+    for message in (
+        "ComposedRetrievalSpec",
+        "SearchProfileParameterValue",
+        "ExecuteSearchProfileRequest",
+        "ExecuteSearchProfileResponse",
+        "ExplainSearchProfileRequest",
+        "ExplainSearchProfileResponse",
+        "RetrievalResultPathEvidence",
+        "RetrievalFusionEvidence",
+    ):
+        if re.search(rf"message\s+{message}\s*\{{", retrieval_text) is None:
+            raise AssertionError(f"{retrieval_relative}: missing {message}")
+    if "oneof value" not in re.search(r"message\s+SearchProfileParameterValue\s*\{(?P<body>.*?)\n\}", retrieval_text, re.DOTALL).group("body"):
+        raise AssertionError("retrieval.proto: SearchProfileParameterValue must use a value oneof")
+
+    common_catalog = proto_text("mycel/common/v1/catalog.proto")
+    if "PARAMETER_VALUE_TYPE_TYPED_VECTOR" not in common_catalog:
+        raise AssertionError("catalog.proto: typed profile vector parameters are missing")
+    common_retrieval = proto_text("mycel/common/v1/retrieval.proto")
+    if re.search(r"message\s+RetrievalExecutionLimits\s*\{", common_retrieval) is None:
+        raise AssertionError("common retrieval.proto: RetrievalExecutionLimits is missing")
+    access_text = proto_text("mycel/common/v1/access.proto")
+    for capability in ("SEARCH_PROFILE_READ", "SEARCH_PROFILE_MANAGE", "SEARCH_PROFILE_EXECUTE"):
+        if f"CAPABILITY_{capability}" not in access_text:
+            raise AssertionError(f"access.proto is missing Phase 10 capability {capability}")
+    reasons = {item.get("reason") for item in load("error-reason-registry.json").get("reasons", [])}
+    required_reasons = {
+        "SEARCH_PROFILE_PARAMETER_INVALID",
+        "SEARCH_PROFILE_VALIDATION_STALE",
+        "SEARCH_PROFILE_PRECONDITION_CHANGED",
+        "SEARCH_PROFILE_VERSION_INCOMPATIBLE",
+        "SEARCH_PROFILE_DEPENDENCY_CHANGED",
+        "SEARCH_PROFILE_REQUIRED_PATH_FAILED",
+        "SEARCH_PROFILE_LIFECYCLE_TRANSITION_INVALID",
+    }
+    missing = sorted(required_reasons - reasons)
+    if missing:
+        raise AssertionError(f"Phase 10 Search Profile reasons are missing: {missing}")
 
 
 def validate_operation_map() -> None:
@@ -902,6 +1571,82 @@ def validate_operability() -> None:
         raise AssertionError("sensitive input policy must not authorize persistence")
 
 
+def validate_phase12_removed_symbols() -> None:
+    proto_root = ROOT / "api" / "proto"
+    for relative in PHASE12_REMOVED_FILES:
+        if (proto_root / relative).exists():
+            raise AssertionError(f"Phase 12 removed proto file reappeared: {relative}")
+
+    declarations: list[tuple[str, str, str]] = []
+    for path in sorted(proto_root.rglob("*.proto")):
+        text = path.read_text(encoding="utf-8")
+        for kind, name in re.findall(r"^\s*(service|message|enum)\s+(\w+)", text, re.MULTILINE):
+            declarations.append((kind, name, path.relative_to(proto_root).as_posix()))
+    for kind, name, relative in declarations:
+        if name in PHASE12_REMOVED_SERVICES:
+            raise AssertionError(f"Phase 12 removed {kind} reappeared in {relative}: {name}")
+        if name.startswith(("Semantic", "IntelligenceAccess")):
+            raise AssertionError(f"forbidden Phase 12 top-level symbol in {relative}: {name}")
+
+    domain = proto_text("mycel/client/v1/domain.proto")
+    for message, field, name in (("CreateDomainRequest", 7, "semantic_mode"), ("Domain", 14, "semantic_mode")):
+        match = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", domain, re.DOTALL)
+        if match is None:
+            raise AssertionError(f"domain.proto is missing retained message {message}")
+        body = match.group("body")
+        if f"reserved {field};" not in body or f'reserved "{name}";' not in body:
+            raise AssertionError(f"{message} must reserve removed {name} field {field}")
+    if re.search(r"\benum\s+DomainSemanticMode\b", domain):
+        raise AssertionError("DomainSemanticMode reappeared after Phase 12 removal")
+
+    ledger = (proto_root / "REMOVED_SYMBOLS.md").read_text(encoding="utf-8")
+    for relative in PHASE12_REMOVED_FILES:
+        if relative not in ledger:
+            raise AssertionError(f"removal ledger is missing {relative}")
+    for service in PHASE12_REMOVED_SERVICES:
+        if service not in ledger:
+            raise AssertionError(f"removal ledger is missing {service}")
+
+
+def validate_phase13_sdk_interoperability() -> None:
+    fixture = load("testdata/phase13_sdk_interoperability_v1.json")
+    if fixture.get("contract") != "semantic-refactoring-phase13-sdk-interoperability-v1":
+        raise AssertionError("Phase 13 SDK interoperability contract identity changed")
+    continuation = fixture.get("continuation", {})
+    token = continuation.get("tokenBytes")
+    if not isinstance(token, list) or len(token) < 16 or any(not isinstance(value, int) or value < 0 or value > 255 for value in token):
+        raise AssertionError("Phase 13 continuation token bytes are invalid")
+    if not {0, 127, 128, 255} <= set(token):
+        raise AssertionError("Phase 13 continuation fixture must exercise opaque binary boundaries")
+    if continuation.get("pageSize") != 2 or set(continuation.get("expected", {}).values()) != {True}:
+        raise AssertionError("Phase 13 continuation omission/preservation contract changed")
+    structured = fixture.get("structuredError", {})
+    details = structured.get("statusDetailsBytes")
+    expected = structured.get("expected", {})
+    if structured.get("grpcCode") != 8 or not isinstance(details, list) or len(details) < 64 or any(not isinstance(value, int) or value < 0 or value > 255 for value in details):
+        raise AssertionError("Phase 13 structured-error wire fixture is invalid")
+    if expected.get("reason") != "COVERAGE_MEMORY_LIMIT_EXCEEDED" or expected.get("domain") != "myceldb.io" or expected.get("retryDisposition") != 4:
+        raise AssertionError("Phase 13 structured-error identity changed")
+    if expected.get("revision") != "9007199254740993" or expected.get("searchableRevision") != "9007199254740992" or expected.get("requested") != "9007199254740993":
+        raise AssertionError("Phase 13 structured-error fixture must preserve uint64 values above JavaScript integer precision")
+    evidence = fixture.get("maintenanceStorageEvidence", {})
+    cursor = evidence.get("watchCursorBytes")
+    inventory = evidence.get("inventoryDigestBytes")
+    plan_digest = evidence.get("planDigestBytes")
+    confirmation = evidence.get("confirmationTokenBytes")
+    if not isinstance(cursor, list) or not {0, 128, 255} <= set(cursor):
+        raise AssertionError("Phase 13 maintenance cursor must preserve opaque binary boundaries")
+    if not isinstance(inventory, list) or len(inventory) != 32 or inventory != list(range(32)):
+        raise AssertionError("Phase 13 storage inventory digest fixture changed")
+    if not isinstance(plan_digest, list) or len(plan_digest) != 32 or plan_digest != list(range(32, 64)):
+        raise AssertionError("Phase 13 storage plan digest fixture changed")
+    if not isinstance(confirmation, list) or not {0, 128, 255} <= set(confirmation):
+        raise AssertionError("Phase 13 storage confirmation token must preserve opaque binary boundaries")
+    evidence_expected = evidence.get("expected", {})
+    if evidence.get("action") != 2 or evidence_expected.get("evidenceSynthesizedBySdk") is not False or set(value for key, value in evidence_expected.items() if key != "evidenceSynthesizedBySdk") != {True}:
+        raise AssertionError("Phase 13 maintenance/storage evidence preservation contract changed")
+
+
 def main() -> None:
     validate_services()
     validate_capabilities()
@@ -911,6 +1656,12 @@ def main() -> None:
     validate_phase4_proto_shapes()
     validate_phase5_proto_shapes()
     validate_phase6_proto_shapes()
+    validate_phase7_proto_shapes()
+    validate_phase8_proto_shapes()
+    validate_phase9_proto_shapes()
+    validate_phase10_proto_shapes()
+    validate_phase12_removed_symbols()
+    validate_phase13_sdk_interoperability()
     validate_operation_map()
     validate_errors()
     validate_operability()

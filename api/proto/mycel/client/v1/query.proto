@@ -4,8 +4,11 @@ syntax = "proto3";
 
 package mycel.client.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/struct.proto";
 import "mycel/client/v1/graph.proto";
+import "mycel/client/v1/retrieval.proto";
+import "mycel/common/v1/retrieval.proto";
 
 // QueryService provides transaction-scoped structured graph queries.
 service QueryService {
@@ -83,12 +86,14 @@ message ExecuteQueryRequest {
   string transaction_id = 1;
   GraphQuery query = 2;
 
-  // Maximum number of rows to return. The daemon may cap this value.
+  // Maximum number of rows to return. The daemon may cap this value. This is
+  // not an execution-work budget.
   int32 page_size = 3;
 
   // Opaque continuation token returned by a previous query call.
   string page_token = 4;
   ReadOptions read_options = 5;
+  QueryResourceLimits resource_limits = 6;
 }
 
 message ExecuteQueryResponse {
@@ -104,10 +109,11 @@ message ExecuteQueryResponse {
 message ExecuteGQLRequest {
   string transaction_id = 1;
   string query = 2;
-  map<string, google.protobuf.Value> params = 3;
+  map<string, QueryParameterValue> params = 3;
   int32 page_size = 4;
   string page_token = 5;
   ReadOptions read_options = 6;
+  QueryResourceLimits resource_limits = 7;
 }
 
 message ExecuteGQLResponse {
@@ -120,6 +126,7 @@ message ExplainQueryRequest {
   string transaction_id = 1;
   GraphQuery query = 2;
   ReadOptions read_options = 3;
+  QueryResourceLimits resource_limits = 4;
 }
 
 message ExplainQueryResponse {
@@ -129,8 +136,9 @@ message ExplainQueryResponse {
 message ExplainGQLRequest {
   string transaction_id = 1;
   string query = 2;
-  map<string, google.protobuf.Value> params = 3;
+  map<string, QueryParameterValue> params = 3;
   ReadOptions read_options = 4;
+  QueryResourceLimits resource_limits = 5;
 }
 
 message ExplainGQLResponse {
@@ -140,10 +148,11 @@ message ExplainGQLResponse {
 message ExecuteGQLScriptRequest {
   string transaction_id = 1;
   string script = 2;
-  map<string, google.protobuf.Value> params = 3;
+  map<string, QueryParameterValue> params = 3;
   bool stop_on_error = 4;
   int32 page_size = 5;
   ReadOptions read_options = 6;
+  QueryResourceLimits resource_limits = 7;
 }
 
 message ExecuteGQLScriptResponse {
@@ -159,6 +168,39 @@ message GQLStatementResult {
   QueryResult result = 4;
   string error = 5;
   ReadMetadata read_metadata = 6;
+}
+
+// QueryParameterValue is the typed GQL parameter union. Ordinary values retain
+// protobuf Value scalar/list/object/null semantics. typed_vector preserves
+// canonical little-endian Float32 bytes and immutable embedding-type identity.
+// Retrieval query text and vectors must be supplied through parameters rather
+// than embedded as structural literals.
+message QueryParameterValue {
+  oneof value {
+    google.protobuf.Value scalar_or_structured = 1;
+    TypedQueryVector typed_vector = 2;
+  }
+}
+
+// QueryResourceLimits contains caller-lowered execution ceilings. Omitted
+// fields use the strictest server, policy, plan and transaction limits. A
+// caller cannot raise any effective limit and zero never means unbounded.
+message QueryResourceLimits {
+  optional uint64 maximum_retrieval_paths = 1;
+  optional uint64 maximum_term_expansions = 2;
+  optional uint64 maximum_postings_or_index_entries = 3;
+  optional uint64 maximum_candidates_examined = 4;
+  optional uint64 maximum_vectors_scored = 5;
+  optional uint64 maximum_graph_start_nodes = 6;
+  optional uint64 maximum_nodes_loaded = 7;
+  optional uint64 maximum_edges_loaded = 8;
+  optional uint64 maximum_adjacency_calls = 9;
+  optional uint64 maximum_intermediate_rows = 10;
+  optional uint64 maximum_output_rows = 11;
+  optional uint64 maximum_retained_memory_bytes = 12;
+  optional uint32 maximum_parallel_workers = 13;
+  optional uint32 maximum_traversal_depth = 14;
+  google.protobuf.Duration maximum_execution_time = 15;
 }
 
 message QueryResult {
@@ -180,6 +222,83 @@ message QueryCounters {
   int32 nodes_deleted = 4;
   int32 edges_inserted = 5;
   int32 edges_deleted = 6;
+}
+
+enum QueryResourceKind {
+  QUERY_RESOURCE_KIND_UNSPECIFIED = 0;
+  QUERY_RESOURCE_KIND_GQL_BYTES = 1;
+  QUERY_RESOURCE_KIND_SCRIPT_BYTES = 2;
+  QUERY_RESOURCE_KIND_SCRIPT_STATEMENTS = 3;
+  QUERY_RESOURCE_KIND_PARAMETERS = 4;
+  QUERY_RESOURCE_KIND_PARAMETER_BYTES = 5;
+  QUERY_RESOURCE_KIND_QUERY_TEXT_BYTES = 6;
+  QUERY_RESOURCE_KIND_RETRIEVAL_PATHS = 7;
+  QUERY_RESOURCE_KIND_TERM_EXPANSIONS = 8;
+  QUERY_RESOURCE_KIND_POSTINGS_OR_INDEX_ENTRIES = 9;
+  QUERY_RESOURCE_KIND_CANDIDATES = 10;
+  QUERY_RESOURCE_KIND_VECTORS = 11;
+  QUERY_RESOURCE_KIND_GRAPH_START_NODES = 12;
+  QUERY_RESOURCE_KIND_NODES = 13;
+  QUERY_RESOURCE_KIND_EDGES = 14;
+  QUERY_RESOURCE_KIND_ADJACENCY_CALLS = 15;
+  QUERY_RESOURCE_KIND_INTERMEDIATE_ROWS = 16;
+  QUERY_RESOURCE_KIND_OUTPUT_ROWS = 17;
+  QUERY_RESOURCE_KIND_RETAINED_MEMORY_BYTES = 18;
+  QUERY_RESOURCE_KIND_PARALLEL_WORKERS = 19;
+  QUERY_RESOURCE_KIND_TRAVERSAL_DEPTH = 20;
+  QUERY_RESOURCE_KIND_DEADLINE_MILLIS = 21;
+}
+
+enum QueryResourceExhaustionReason {
+  QUERY_RESOURCE_EXHAUSTION_REASON_UNSPECIFIED = 0;
+  QUERY_RESOURCE_EXHAUSTION_REASON_GQL_BYTES_LIMIT_EXCEEDED = 1;
+  QUERY_RESOURCE_EXHAUSTION_REASON_SCRIPT_BYTES_LIMIT_EXCEEDED = 2;
+  QUERY_RESOURCE_EXHAUSTION_REASON_SCRIPT_STATEMENT_LIMIT_EXCEEDED = 3;
+  QUERY_RESOURCE_EXHAUSTION_REASON_PARAMETER_COUNT_LIMIT_EXCEEDED = 4;
+  QUERY_RESOURCE_EXHAUSTION_REASON_PARAMETER_BYTES_LIMIT_EXCEEDED = 5;
+  QUERY_RESOURCE_EXHAUSTION_REASON_QUERY_TEXT_BYTES_LIMIT_EXCEEDED = 6;
+  QUERY_RESOURCE_EXHAUSTION_REASON_RETRIEVAL_PATH_LIMIT_EXCEEDED = 7;
+  QUERY_RESOURCE_EXHAUSTION_REASON_TERM_EXPANSION_LIMIT_EXCEEDED = 8;
+  QUERY_RESOURCE_EXHAUSTION_REASON_POSTINGS_OR_INDEX_ENTRY_LIMIT_EXCEEDED = 9;
+  QUERY_RESOURCE_EXHAUSTION_REASON_CANDIDATE_LIMIT_EXCEEDED = 10;
+  QUERY_RESOURCE_EXHAUSTION_REASON_VECTOR_LIMIT_EXCEEDED = 11;
+  QUERY_RESOURCE_EXHAUSTION_REASON_GRAPH_START_LIMIT_EXCEEDED = 12;
+  QUERY_RESOURCE_EXHAUSTION_REASON_NODE_LIMIT_EXCEEDED = 13;
+  QUERY_RESOURCE_EXHAUSTION_REASON_EDGE_LIMIT_EXCEEDED = 14;
+  QUERY_RESOURCE_EXHAUSTION_REASON_ADJACENCY_CALL_LIMIT_EXCEEDED = 15;
+  QUERY_RESOURCE_EXHAUSTION_REASON_INTERMEDIATE_ROW_LIMIT_EXCEEDED = 16;
+  QUERY_RESOURCE_EXHAUSTION_REASON_OUTPUT_ROW_LIMIT_EXCEEDED = 17;
+  QUERY_RESOURCE_EXHAUSTION_REASON_RETAINED_MEMORY_LIMIT_EXCEEDED = 18;
+  QUERY_RESOURCE_EXHAUSTION_REASON_PARALLEL_WORKER_LIMIT_EXCEEDED = 19;
+  QUERY_RESOURCE_EXHAUSTION_REASON_TRAVERSAL_DEPTH_LIMIT_EXCEEDED = 20;
+  QUERY_RESOURCE_EXHAUSTION_REASON_DEADLINE_EXCEEDED = 21;
+}
+
+// QueryResourceLimitEvidence reports one resolved limit and actual usage. Units
+// are implied by resource; deadline usage and limits are milliseconds.
+message QueryResourceLimitEvidence {
+  QueryResourceKind resource = 1;
+  optional uint64 caller_limit = 2;
+  uint64 effective_limit = 3;
+  uint64 used = 4;
+  bool exhausted = 5;
+  QueryResourceExhaustionReason exhaustion_reason = 6;
+}
+
+message QueryExecutionPrecondition {
+  string code = 1;
+  string description = 2;
+  bool satisfied = 3;
+}
+
+// QueryPlanCacheStatistics contains aggregate daemon-local counters only. It
+// never contains a query, parameter value, principal, snapshot or cache key.
+message QueryPlanCacheStatistics {
+  uint64 hits = 1;
+  uint64 misses = 2;
+  uint64 evictions = 3;
+  uint64 entries = 4;
+  uint64 retained_bytes = 5;
 }
 
 message QueryDiagnostics {
@@ -213,6 +332,16 @@ message QueryDiagnostics {
   int64 execution_millis = 28;
   int64 shaping_millis = 29;
   string fallback_mode = 30;
+  string gql_retrieval_extension_version = 31;
+  string planner_resource_policy_version = 32;
+  repeated QueryResourceLimitEvidence resource_limit_evidence = 33;
+  repeated QueryExecutionPrecondition execution_preconditions = 34;
+  bool executable_in_selected_transaction = 35;
+  QueryPlanCacheStatistics plan_cache_statistics = 36;
+  string resolved_search_profile_id = 37;
+  string resolved_search_profile_version_id = 38;
+  bytes resolved_search_profile_structural_fingerprint = 39;
+  repeated string operators = 40;
 }
 
 message GraphQuery {
@@ -291,6 +420,9 @@ message DepthSpec {
 }
 
 message Expr {
+  reserved 11;
+  reserved "semantic";
+
   oneof expr {
     BetweenExpr between = 1;
     AndExpr and = 2;
@@ -302,7 +434,6 @@ message Expr {
     NullExpr null = 8;
     StringPredicateExpr string_predicate = 9;
     TextSearchExpr text = 10;
-    SemanticSearchExpr semantic = 11;
     // Only valid in ExecuteBoundedQuery and ExplainBoundedQuery.
     NotExpr not = 12;
   }
@@ -383,15 +514,6 @@ message TextSearchExpr {
   string alias = 1;
   string field = 2;
   string query = 3;
-}
-
-message SemanticSearchExpr {
-  string alias = 1;
-  string field = 2;
-  string query = 3;
-  string rule_ref = 4;
-  int32 limit = 5;
-  string embedding_binding_key = 6;
 }
 
 message ValueExpr {
@@ -485,7 +607,38 @@ message QueryValue {
     google.protobuf.Value scalar = 3;
     Edge edge = 4;
     PathValue path = 5;
+    QueryScoreValue score = 6;
+    QueryRankValue rank = 7;
+    QueryRetrievalEvidence evidence = 8;
   }
+}
+
+message QueryScoreValue {
+  double value = 1;
+}
+
+message QueryRankValue {
+  uint32 value = 1;
+}
+
+// QueryRetrievalEvidence is safe for the current caller and contains one
+// direct retrieval path's public evidence. Raw query text, vectors, unrestricted
+// corpus statistics and unauthorized identifiers are never returned.
+message QueryRetrievalEvidence {
+  string path_id = 1;
+  mycel.common.v1.RetrievalAccessPathKind kind = 2;
+
+  oneof evidence {
+    VectorRetrievalEvidence vector = 3;
+    LexicalRetrievalEvidence lexical = 4;
+  }
+
+  // Profile retrieval preserves bounded per-path and fusion evidence after
+  // projection and deduplication. Direct retrieval leaves these fields empty.
+  repeated RetrievalResultPathEvidence path_evidence = 5;
+  RetrievalFusionEvidence fusion_evidence = 6;
+  string search_profile_id = 7;
+  string search_profile_version_id = 8;
 }
 
 message PathValue {
