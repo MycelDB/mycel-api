@@ -149,6 +149,22 @@
     "read_write_retrieval_rejected": true,
     "explain_side_effect_free": true
   },
+  "phase12_removal": {
+    "removed_proto_files": [
+      "mycel/admin/v1/intelligence_access.proto",
+      "mycel/admin/v1/lexical_maintenance.proto",
+      "mycel/admin/v1/semantic.proto",
+      "mycel/admin/v1/semantic_maintenance.proto",
+      "mycel/admin/v1/semantic_migration.proto",
+      "mycel/client/v1/search.proto",
+      "mycel/client/v1/semantic.proto",
+      "mycel/common/v1/intelligence_access.proto"
+    ],
+    "removal_ledger": "api/proto/REMOVED_SYMBOLS.md",
+    "forbidden_top_level_prefixes": ["Semantic", "IntelligenceAccess"],
+    "domain_semantic_mode_removed": true,
+    "persisted_format_removal_authorized": false
+  },
   "pagination_binding": [
     "request_digest",
     "read_context",

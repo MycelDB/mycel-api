@@ -45,6 +45,29 @@ ALLOWED_GRPC_CODES = {
 CAPABILITY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
 REASON_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]*$")
 OPERATION_PATTERN = re.compile(r"^[A-Z][A-Za-z0-9]*$")
+PHASE12_REMOVED_FILES = {
+    "mycel/admin/v1/intelligence_access.proto",
+    "mycel/admin/v1/lexical_maintenance.proto",
+    "mycel/admin/v1/semantic.proto",
+    "mycel/admin/v1/semantic_maintenance.proto",
+    "mycel/admin/v1/semantic_migration.proto",
+    "mycel/client/v1/search.proto",
+    "mycel/client/v1/semantic.proto",
+    "mycel/common/v1/intelligence_access.proto",
+}
+PHASE12_REMOVED_SERVICES = {
+    "AdminIntelligenceAccessCredentialService",
+    "AdminIntelligenceAccessGrantService",
+    "AdminIntelligenceAccessPolicyService",
+    "AdminIntelligenceAccessProfileService",
+    "AdminIntelligenceAccessUsageService",
+    "AdminLexicalMaintenanceService",
+    "AdminSemanticMaintenanceService",
+    "AdminSemanticMigrationService",
+    "AdminSemanticService",
+    "SearchService",
+    "SemanticService",
+}
 
 
 def load(name: str) -> dict:
@@ -327,6 +350,18 @@ def validate_descriptor_shape() -> None:
     for key in ("graph_expansion_inherits_score", "typed_vector_invokes_provider"):
         if phase10.get(key) is not False:
             raise AssertionError(f"Phase 10 Search Profile invariant {key} changed")
+
+    phase12 = contract.get("phase12_removal", {})
+    if set(phase12.get("removed_proto_files", [])) != PHASE12_REMOVED_FILES:
+        raise AssertionError("Phase 12 removed proto file contract changed")
+    if phase12.get("removal_ledger") != "api/proto/REMOVED_SYMBOLS.md":
+        raise AssertionError("Phase 12 removal ledger path changed")
+    if phase12.get("forbidden_top_level_prefixes") != ["Semantic", "IntelligenceAccess"]:
+        raise AssertionError("Phase 12 forbidden top-level prefixes changed")
+    if phase12.get("domain_semantic_mode_removed") is not True:
+        raise AssertionError("Phase 12 must remove Domain.semantic_mode")
+    if phase12.get("persisted_format_removal_authorized") is not False:
+        raise AssertionError("Phase 12 must retain the persisted-format removal boundary")
 
     if contract.get("forbidden_target_symbol_prefixes") != ["Semantic", "IntelligenceAccess"]:
         raise AssertionError("target forbidden symbol prefixes changed")
@@ -1536,6 +1571,43 @@ def validate_operability() -> None:
         raise AssertionError("sensitive input policy must not authorize persistence")
 
 
+def validate_phase12_removed_symbols() -> None:
+    proto_root = ROOT / "api" / "proto"
+    for relative in PHASE12_REMOVED_FILES:
+        if (proto_root / relative).exists():
+            raise AssertionError(f"Phase 12 removed proto file reappeared: {relative}")
+
+    declarations: list[tuple[str, str, str]] = []
+    for path in sorted(proto_root.rglob("*.proto")):
+        text = path.read_text(encoding="utf-8")
+        for kind, name in re.findall(r"^\s*(service|message|enum)\s+(\w+)", text, re.MULTILINE):
+            declarations.append((kind, name, path.relative_to(proto_root).as_posix()))
+    for kind, name, relative in declarations:
+        if name in PHASE12_REMOVED_SERVICES:
+            raise AssertionError(f"Phase 12 removed {kind} reappeared in {relative}: {name}")
+        if name.startswith(("Semantic", "IntelligenceAccess")):
+            raise AssertionError(f"forbidden Phase 12 top-level symbol in {relative}: {name}")
+
+    domain = proto_text("mycel/client/v1/domain.proto")
+    for message, field, name in (("CreateDomainRequest", 7, "semantic_mode"), ("Domain", 14, "semantic_mode")):
+        match = re.search(rf"message\s+{message}\s*\{{(?P<body>.*?)\n\}}", domain, re.DOTALL)
+        if match is None:
+            raise AssertionError(f"domain.proto is missing retained message {message}")
+        body = match.group("body")
+        if f"reserved {field};" not in body or f'reserved "{name}";' not in body:
+            raise AssertionError(f"{message} must reserve removed {name} field {field}")
+    if re.search(r"\benum\s+DomainSemanticMode\b", domain):
+        raise AssertionError("DomainSemanticMode reappeared after Phase 12 removal")
+
+    ledger = (proto_root / "REMOVED_SYMBOLS.md").read_text(encoding="utf-8")
+    for relative in PHASE12_REMOVED_FILES:
+        if relative not in ledger:
+            raise AssertionError(f"removal ledger is missing {relative}")
+    for service in PHASE12_REMOVED_SERVICES:
+        if service not in ledger:
+            raise AssertionError(f"removal ledger is missing {service}")
+
+
 def main() -> None:
     validate_services()
     validate_capabilities()
@@ -1549,6 +1621,7 @@ def main() -> None:
     validate_phase8_proto_shapes()
     validate_phase9_proto_shapes()
     validate_phase10_proto_shapes()
+    validate_phase12_removed_symbols()
     validate_operation_map()
     validate_errors()
     validate_operability()

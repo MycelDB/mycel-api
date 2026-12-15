@@ -22,7 +22,9 @@ Profiles, composed retrieval, graph roles, projection, weighted RRF and bounded
 path evidence. The
 [`phase-11-api-gap-audit.md`](phase-11-api-gap-audit.md) fills the reserved
 retrieval-storage inspection, digest-bound planning, guarded apply and operation
-contract.
+contract. The [`phase-12-api-removal-audit.md`](phase-12-api-removal-audit.md)
+records the intentional removal of qualified semantic/search/intelligence-access
+compatibility services and the permanent `api/proto/REMOVED_SYMBOLS.md` ledger.
 
 - `target-api-services.json` fixes target package/service names, owning phase,
   required operation names and common contracts.
@@ -66,6 +68,13 @@ contract.
   safeguards.
 - `phase-11-buf-breaking-report.md` records the additive Phase 11 Buf review with
   no breaking findings against the Phase 10 branch.
+- `phase-12-api-removal-audit.md` records the qualified replacement matrix,
+  removed files/services, retained-message reservations and persisted-format
+  boundary.
+- `phase-12-buf-breaking-report.md` archives the expected intentional deletion
+  findings against the Phase 11 branch.
+- `api/proto/REMOVED_SYMBOLS.md` is the permanent no-reuse ledger for deleted
+  top-level declarations.
 
 Run `make test` to validate these files along with Buf lint and formatting. Run
 `make generate-semantic-operation-map` after an intentional mapping change.
@@ -86,6 +95,8 @@ approved breaks are limited to the archived Buf report. Phase 10 advertises the
 previously planned Search Profile service and composed/profile execution only
 with their accepted typed, bounded and redacted contracts. Phase 11 advertises
 retrieval-storage operations only with read-only inspection, complete inventory
-binding, explicit confirmation and fail-closed destructive safeguards. Protobuf
-field numbers and file decomposition remain implementation details until the
-owning API tranche.
+binding, explicit confirmation and fail-closed destructive safeguards. Phase 12
+removes the old semantic/search/intelligence-access descriptors and reserves
+removed fields in retained messages; it does not authorize persisted-format
+archive, reset or destructive cutover. Protobuf field numbers and file
+decomposition remain implementation details until the owning API tranche.
