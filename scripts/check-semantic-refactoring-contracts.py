@@ -1629,6 +1629,22 @@ def validate_phase13_sdk_interoperability() -> None:
         raise AssertionError("Phase 13 structured-error identity changed")
     if expected.get("revision") != "9007199254740993" or expected.get("searchableRevision") != "9007199254740992" or expected.get("requested") != "9007199254740993":
         raise AssertionError("Phase 13 structured-error fixture must preserve uint64 values above JavaScript integer precision")
+    evidence = fixture.get("maintenanceStorageEvidence", {})
+    cursor = evidence.get("watchCursorBytes")
+    inventory = evidence.get("inventoryDigestBytes")
+    plan_digest = evidence.get("planDigestBytes")
+    confirmation = evidence.get("confirmationTokenBytes")
+    if not isinstance(cursor, list) or not {0, 128, 255} <= set(cursor):
+        raise AssertionError("Phase 13 maintenance cursor must preserve opaque binary boundaries")
+    if not isinstance(inventory, list) or len(inventory) != 32 or inventory != list(range(32)):
+        raise AssertionError("Phase 13 storage inventory digest fixture changed")
+    if not isinstance(plan_digest, list) or len(plan_digest) != 32 or plan_digest != list(range(32, 64)):
+        raise AssertionError("Phase 13 storage plan digest fixture changed")
+    if not isinstance(confirmation, list) or not {0, 128, 255} <= set(confirmation):
+        raise AssertionError("Phase 13 storage confirmation token must preserve opaque binary boundaries")
+    evidence_expected = evidence.get("expected", {})
+    if evidence.get("action") != 2 or evidence_expected.get("evidenceSynthesizedBySdk") is not False or set(value for key, value in evidence_expected.items() if key != "evidenceSynthesizedBySdk") != {True}:
+        raise AssertionError("Phase 13 maintenance/storage evidence preservation contract changed")
 
 
 def main() -> None:
