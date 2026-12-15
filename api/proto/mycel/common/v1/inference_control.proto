@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "mycel/common/v1/catalog.proto";
+
+// InferenceWorkloadMode identifies why a provider call is being made.
+enum InferenceWorkloadMode {
+  INFERENCE_WORKLOAD_MODE_UNSPECIFIED = 0;
+  INFERENCE_WORKLOAD_MODE_INTERACTIVE = 1;
+  INFERENCE_WORKLOAD_MODE_AUTOMATION = 2;
+  INFERENCE_WORKLOAD_MODE_BACKGROUND = 3;
+  INFERENCE_WORKLOAD_MODE_RETRIEVAL = 4;
+  INFERENCE_WORKLOAD_MODE_MANAGED_GENERATION = 5;
+}
+
+enum InferenceCredentialAuthType {
+  INFERENCE_CREDENTIAL_AUTH_TYPE_UNSPECIFIED = 0;
+  INFERENCE_CREDENTIAL_AUTH_TYPE_NONE = 1;
+  INFERENCE_CREDENTIAL_AUTH_TYPE_API_KEY = 2;
+  INFERENCE_CREDENTIAL_AUTH_TYPE_BEARER = 3;
+  INFERENCE_CREDENTIAL_AUTH_TYPE_BASIC = 4;
+}
+
+enum InferenceCredentialStatus {
+  INFERENCE_CREDENTIAL_STATUS_UNSPECIFIED = 0;
+  INFERENCE_CREDENTIAL_STATUS_ACTIVE = 1;
+  INFERENCE_CREDENTIAL_STATUS_DISABLED = 2;
+  INFERENCE_CREDENTIAL_STATUS_REVOKED = 3;
+}
+
+enum InferenceAuthorizationState {
+  INFERENCE_AUTHORIZATION_STATE_UNSPECIFIED = 0;
+  INFERENCE_AUTHORIZATION_STATE_ACTIVE = 1;
+  INFERENCE_AUTHORIZATION_STATE_EXPIRED = 2;
+  INFERENCE_AUTHORIZATION_STATE_REVOKED = 3;
+}
+
+enum InferencePolicyAction {
+  INFERENCE_POLICY_ACTION_UNSPECIFIED = 0;
+  INFERENCE_POLICY_ACTION_ALLOW = 1;
+  INFERENCE_POLICY_ACTION_RESTRICT = 2;
+  INFERENCE_POLICY_ACTION_DENY = 3;
+}
+
+enum InferenceAttemptState {
+  INFERENCE_ATTEMPT_STATE_UNSPECIFIED = 0;
+  INFERENCE_ATTEMPT_STATE_ADMITTED = 1;
+  INFERENCE_ATTEMPT_STATE_BUDGET_RESERVED = 2;
+  INFERENCE_ATTEMPT_STATE_PROVIDER_STARTED = 3;
+  INFERENCE_ATTEMPT_STATE_SUCCEEDED = 4;
+  INFERENCE_ATTEMPT_STATE_FAILED = 5;
+  INFERENCE_ATTEMPT_STATE_CANCELLED = 6;
+  INFERENCE_ATTEMPT_STATE_AMBIGUOUS = 7;
+  INFERENCE_ATTEMPT_STATE_DENIED = 8;
+}
+
+enum InferenceBatchingMode {
+  INFERENCE_BATCHING_MODE_UNSPECIFIED = 0;
+  INFERENCE_BATCHING_MODE_SINGLE = 1;
+  INFERENCE_BATCHING_MODE_BATCH = 2;
+}
+
+message InferenceWorkloadScope {
+  ResourceScope resource_scope = 1;
+  string principal_id = 2;
+  string definition_version_id = 3;
+  string procedure_id = 4;
+  string automation_id = 5;
+  string invocation_id = 6;
+  string run_id = 7;
+}
+
+message InferencePreprocessingContract {
+  string contract_id = 1;
+  uint32 contract_version = 2;
+  repeated string ordered_steps = 3;
+  map<string, ParameterValue> parameters = 4;
+  bytes structural_fingerprint = 5;
+}
+
+message InferenceOutputContract {
+  string embedding_type_id = 1;
+  bytes embedding_type_fingerprint = 2;
+  string output_schema_id = 3;
+  bytes structural_fingerprint = 4;
+}
+
+message InferenceRouteTarget {
+  string endpoint_version_id = 1;
+  string model_version_id = 2;
+  string capability_version_id = 3;
+  string credential_id = 4;
+  uint32 priority = 5;
+  bool failover_eligible = 6;
+}
+
+message InferenceRoutePolicy {
+  repeated InferenceRouteTarget ordered_targets = 1;
+  bool retry_ambiguous_outcomes = 2;
+  uint32 maximum_attempts = 3;
+  bytes structural_fingerprint = 4;
+}
+
+message InferenceBudgetLimits {
+  int64 maximum_requests = 1;
+  int64 maximum_attempts = 2;
+  int64 maximum_retry_attempts = 3;
+  int64 maximum_concurrent_provider_calls = 4;
+  InferenceBatchingMode batching_mode = 5;
+  int64 maximum_batch_items = 6;
+  int64 maximum_input_tokens_per_request = 7;
+  int64 maximum_output_tokens_per_request = 8;
+  int64 maximum_input_tokens = 9;
+  int64 maximum_output_tokens = 10;
+  int64 maximum_provider_millis_per_request = 11;
+  int64 maximum_provider_millis = 12;
+  string currency = 13;
+  string price_definition_version_id = 14;
+  int64 maximum_estimated_cost_micros = 15;
+}
+
+message InferenceBudgetUsage {
+  int64 requests = 1;
+  int64 attempts = 2;
+  int64 retry_attempts = 3;
+  int64 batch_items = 4;
+  int64 active_provider_calls = 5;
+  int64 input_tokens = 6;
+  int64 output_tokens = 7;
+  int64 provider_millis = 8;
+  int64 estimated_cost_micros = 9;
+  int64 ambiguous_attempts = 10;
+  bool accounting_overflow = 11;
+}

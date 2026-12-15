@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/error.proto";
+import "mycel/common/v1/revision.proto";
+
+// OperationState is the lifecycle of a common long-running operation.
+enum OperationState {
+  OPERATION_STATE_UNSPECIFIED = 0;
+  OPERATION_STATE_PENDING = 1;
+  OPERATION_STATE_RUNNING = 2;
+  OPERATION_STATE_WAITING_FOR_CONFIRMATION = 3;
+  OPERATION_STATE_SUCCEEDED = 4;
+  OPERATION_STATE_FAILED = 5;
+  OPERATION_STATE_CANCELLED = 6;
+}
+
+message OperationScope {
+  string space_id = 1;
+  string domain_id = 2;
+}
+
+message OperationTarget {
+  string resource_type = 1;
+  string resource_id = 2;
+  string version_id = 3;
+}
+
+message OperationProgress {
+  uint64 completed_units = 1;
+  uint64 total_units = 2;
+  string unit = 3;
+  string stage = 4;
+}
+
+message OperationNodeProgress {
+  uint64 node_id = 1;
+  OperationState state = 2;
+  OperationProgress progress = 3;
+  MycelErrorDetail error = 4;
+}
+
+// OperationWatchCursor resumes a monotonic operation event stream. token is
+// opaque and contains no credentials, query text, source text, or raw vectors.
+message OperationWatchCursor {
+  string operation_id = 1;
+  uint64 event_sequence = 2;
+  bytes token = 3;
+  google.protobuf.Timestamp expire_time = 4;
+}
+
+message LongRunningOperation {
+  string operation_id = 1;
+  string operation_type = 2;
+  OperationScope scope = 3;
+  OperationTarget target = 4;
+  OperationState state = 5;
+  OperationProgress progress = 6;
+  bool cancellable = 7;
+  DomainRevision logical_intent_revision = 8;
+  repeated OperationNodeProgress node_progress = 9;
+  MycelErrorDetail terminal_error = 10;
+  OperationWatchCursor watch_cursor = 11;
+  google.protobuf.Timestamp create_time = 12;
+  google.protobuf.Timestamp update_time = 13;
+}

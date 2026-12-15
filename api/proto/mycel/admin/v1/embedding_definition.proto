@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/revision.proto";
+
+service AdminEmbeddingDefinitionService {
+  rpc CreateEmbeddingDefinition(CreateEmbeddingDefinitionRequest) returns (CreateEmbeddingDefinitionResponse);
+  rpc GetEmbeddingDefinition(GetEmbeddingDefinitionRequest) returns (GetEmbeddingDefinitionResponse);
+  rpc ListEmbeddingDefinitions(ListEmbeddingDefinitionsRequest) returns (ListEmbeddingDefinitionsResponse);
+  rpc CreateEmbeddingDefinitionVersion(CreateEmbeddingDefinitionVersionRequest) returns (CreateEmbeddingDefinitionVersionResponse);
+  rpc GetEmbeddingDefinitionVersion(GetEmbeddingDefinitionVersionRequest) returns (GetEmbeddingDefinitionVersionResponse);
+  rpc ListEmbeddingDefinitionVersions(ListEmbeddingDefinitionVersionsRequest) returns (ListEmbeddingDefinitionVersionsResponse);
+  rpc ActivateEmbeddingDefinitionVersion(ActivateEmbeddingDefinitionVersionRequest) returns (ActivateEmbeddingDefinitionVersionResponse);
+  rpc DeprecateEmbeddingDefinitionVersion(DeprecateEmbeddingDefinitionVersionRequest) returns (DeprecateEmbeddingDefinitionVersionResponse);
+  rpc ReactivateEmbeddingDefinitionVersion(ReactivateEmbeddingDefinitionVersionRequest) returns (ReactivateEmbeddingDefinitionVersionResponse);
+  rpc RetireEmbeddingDefinitionVersion(RetireEmbeddingDefinitionVersionRequest) returns (RetireEmbeddingDefinitionVersionResponse);
+  rpc DeleteEmbeddingDefinition(DeleteEmbeddingDefinitionRequest) returns (DeleteEmbeddingDefinitionResponse);
+  rpc ListEmbeddingDefinitionUsage(ListEmbeddingDefinitionUsageRequest) returns (ListEmbeddingDefinitionUsageResponse);
+}
+
+enum EmbeddingGenerationMode {
+  EMBEDDING_GENERATION_MODE_UNSPECIFIED = 0;
+  EMBEDDING_GENERATION_MODE_MYCEL_MANAGED = 1;
+  EMBEDDING_GENERATION_MODE_EXTERNAL = 2;
+  EMBEDDING_GENERATION_MODE_EITHER = 3;
+}
+
+enum EmbeddingSourceCardinality {
+  EMBEDDING_SOURCE_CARDINALITY_UNSPECIFIED = 0;
+  EMBEDDING_SOURCE_CARDINALITY_SINGLE = 1;
+  EMBEDDING_SOURCE_CARDINALITY_MULTIPLE = 2;
+}
+
+enum EmbeddingSourceValueKind {
+  EMBEDDING_SOURCE_VALUE_KIND_UNSPECIFIED = 0;
+  EMBEDDING_SOURCE_VALUE_KIND_NODE_PROPERTY = 1;
+  EMBEDDING_SOURCE_VALUE_KIND_EDGE_PROPERTY = 2;
+  EMBEDDING_SOURCE_VALUE_KIND_EDGE_PAYLOAD = 3;
+  EMBEDDING_SOURCE_VALUE_KIND_EDGE_META = 4;
+  EMBEDDING_SOURCE_VALUE_KIND_DYNAMIC_PATH = 5;
+}
+
+message EmbeddingSourceSelector {
+  EmbeddingSourceValueKind value_kind = 1;
+  string entity_type_id = 2;
+  string field_id = 3;
+  string dynamic_path = 4;
+  string subpath = 5;
+  EmbeddingSourceCardinality cardinality = 6;
+  bool required = 7;
+}
+
+message EmbeddingFieldBinding {
+  string binding_id = 1;
+  string output_name = 2;
+  EmbeddingSourceSelector source = 3;
+  uint32 order = 4;
+}
+
+message EmbeddingDefinition {
+  string embedding_definition_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+  google.protobuf.Timestamp delete_time = 11;
+}
+
+message EmbeddingDefinitionVersion {
+  string embedding_definition_version_id = 1;
+  string embedding_definition_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  string embedding_type_id = 5;
+  bytes embedding_type_fingerprint = 6;
+  string embedding_type_usage_claim_id = 7;
+  EmbeddingGenerationMode generation_mode = 8;
+  repeated EmbeddingFieldBinding field_bindings = 9;
+  string managed_generation_profile_version_id = 10;
+  string query_inference_profile_version_id = 11;
+  string budget_policy_version_id = 12;
+  repeated mycel.common.v1.DependencyEdge derivation_dependencies = 13;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 14;
+  repeated mycel.common.v1.TypedParameterDefinition parameter_definitions = 15;
+  map<string, mycel.common.v1.ParameterValue> resolved_parameters = 16;
+  bytes structural_fingerprint = 17;
+  mycel.common.v1.ResourceLifecycle lifecycle = 18;
+  mycel.common.v1.ResourceReadiness readiness = 19;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 20;
+  bytes etag = 21;
+  mycel.common.v1.DomainRevision create_revision = 22;
+  google.protobuf.Timestamp create_time = 23;
+  google.protobuf.Timestamp update_time = 24;
+}
+
+message CreateEmbeddingDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  map<string, string> labels = 6;
+  string idempotency_key = 7;
+}
+
+message CreateEmbeddingDefinitionResponse {
+  EmbeddingDefinition embedding_definition = 1;
+}
+
+message GetEmbeddingDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+}
+
+message GetEmbeddingDefinitionResponse {
+  EmbeddingDefinition embedding_definition = 1;
+}
+
+message ListEmbeddingDefinitionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  bool include_deleted = 4;
+}
+
+message ListEmbeddingDefinitionsResponse {
+  repeated EmbeddingDefinition embedding_definitions = 1;
+  string next_page_token = 2;
+}
+
+message CreateEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+  string embedding_definition_version_id = 3;
+  string embedding_type_id = 4;
+  EmbeddingGenerationMode generation_mode = 5;
+  repeated EmbeddingFieldBinding field_bindings = 6;
+  string managed_generation_profile_version_id = 7;
+  string query_inference_profile_version_id = 8;
+  string budget_policy_version_id = 9;
+  map<string, mycel.common.v1.ParameterValue> parameters = 10;
+  mycel.common.v1.EtagPrecondition definition_precondition = 11;
+  string idempotency_key = 12;
+}
+
+message CreateEmbeddingDefinitionVersionResponse {
+  EmbeddingDefinitionVersion embedding_definition_version = 1;
+}
+
+message GetEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+}
+
+message GetEmbeddingDefinitionVersionResponse {
+  EmbeddingDefinitionVersion embedding_definition_version = 1;
+}
+
+message ListEmbeddingDefinitionVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 5;
+}
+
+message ListEmbeddingDefinitionVersionsResponse {
+  repeated EmbeddingDefinitionVersion embedding_definition_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateEmbeddingDefinitionVersionResponse {
+  EmbeddingDefinition embedding_definition = 1;
+  EmbeddingDefinitionVersion embedding_definition_version = 2;
+}
+
+message DeprecateEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message DeprecateEmbeddingDefinitionVersionResponse {
+  EmbeddingDefinitionVersion embedding_definition_version = 1;
+}
+
+message ReactivateEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ReactivateEmbeddingDefinitionVersionResponse {
+  EmbeddingDefinitionVersion embedding_definition_version = 1;
+}
+
+message RetireEmbeddingDefinitionVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireEmbeddingDefinitionVersionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message DeleteEmbeddingDefinitionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteEmbeddingDefinitionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListEmbeddingDefinitionUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_definition_id = 2;
+  string embedding_definition_version_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListEmbeddingDefinitionUsageResponse {
+  repeated mycel.common.v1.UsageReference usage = 1;
+  string next_page_token = 2;
+}

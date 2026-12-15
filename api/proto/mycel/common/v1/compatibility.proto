@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+// ServerCompatibility is the authenticated, non-sensitive compatibility
+// handshake returned before clients enable mutations.
+message ServerCompatibility {
+  string daemon_build_version = 1;
+  string api_contract_id = 2;
+  map<string, string> feature_contract_versions = 3;
+  repeated string enabled_services = 4;
+  string gql_retrieval_extension_version = 5;
+  string planner_resource_policy_version = 6;
+}

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/revision.proto";
+
+// EntityKind identifies the authoritative graph entity addressed by a data
+// reference.
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_NODE = 1;
+  ENTITY_KIND_EDGE = 2;
+}
+
+// DataKind identifies the logical portion of an entity or collection.
+enum DataKind {
+  DATA_KIND_UNSPECIFIED = 0;
+  DATA_KIND_ENTITY = 1;
+  DATA_KIND_LABELS = 2;
+  DATA_KIND_ENDPOINTS = 3;
+  DATA_KIND_PROPERTY = 4;
+  DATA_KIND_PAYLOAD = 5;
+  DATA_KIND_META = 6;
+  DATA_KIND_COLLECTION_MEMBERSHIP = 7;
+}
+
+// DataRef is a transport-neutral stable reference to authoritative data.
+// Declared fields use field_id. Undeclared permissive values use dynamic_path.
+// subpath is a canonical JSON Pointer below a declared root field.
+message DataRef {
+  EntityKind entity_kind = 1;
+  string entity_id = 2;
+  DataKind kind = 3;
+  string field_id = 4;
+  string dynamic_path = 5;
+  string subpath = 6;
+  string collection_id = 7;
+}
+
+// DataRevisionEvidence reports the last committed transaction revision that
+// logically changed one data reference.
+message DataRevisionEvidence {
+  DataRef ref = 1;
+  DomainRevision revision = 2;
+}
+
+// SourceSnapshot pins one source reference and revision used by a derivation.
+message SourceSnapshot {
+  DataRef ref = 1;
+  DomainRevision revision = 2;
+  bytes fingerprint = 3;
+}
+
+// Freshness is the effective state of a derived value at a selected data
+// revision plus current security context.
+enum Freshness {
+  FRESHNESS_UNSPECIFIED = 0;
+  FRESHNESS_MISSING = 1;
+  FRESHNESS_CURRENT = 2;
+  FRESHNESS_STALE = 3;
+  FRESHNESS_INVALID = 4;
+}
+
+// DerivationProvenance describes the immutable source and contract evidence
+// attached to one published derived value.
+message DerivationProvenance {
+  string definition_version_id = 1;
+  repeated SourceSnapshot sources = 2;
+  DomainRevision published_revision = 3;
+  google.protobuf.Timestamp generated_at = 4;
+  bytes contract_fingerprint = 5;
+}
+
+// DependencyEdge declares that target freshness depends on source.
+message DependencyEdge {
+  DataRef source = 1;
+  DataRef target = 2;
+}
+
+// SourcePrecondition is checked atomically when publishing derived data.
+message SourcePrecondition {
+  DataRef source = 1;
+  DomainRevision expected_revision = 2;
+  bool require_current = 3;
+}

@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/inference.proto";
+import "mycel/common/v1/inference_control.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/revision.proto";
+
+service AdminInferenceProfileService {
+  rpc CreateInferenceProfile(CreateInferenceProfileRequest) returns (CreateInferenceProfileResponse);
+  rpc GetInferenceProfile(GetInferenceProfileRequest) returns (GetInferenceProfileResponse);
+  rpc ListInferenceProfiles(ListInferenceProfilesRequest) returns (ListInferenceProfilesResponse);
+  rpc CreateInferenceProfileVersion(CreateInferenceProfileVersionRequest) returns (CreateInferenceProfileVersionResponse);
+  rpc GetInferenceProfileVersion(GetInferenceProfileVersionRequest) returns (GetInferenceProfileVersionResponse);
+  rpc ListInferenceProfileVersions(ListInferenceProfileVersionsRequest) returns (ListInferenceProfileVersionsResponse);
+  rpc ActivateInferenceProfileVersion(ActivateInferenceProfileVersionRequest) returns (ActivateInferenceProfileVersionResponse);
+  rpc DeprecateInferenceProfileVersion(DeprecateInferenceProfileVersionRequest) returns (DeprecateInferenceProfileVersionResponse);
+  rpc ReactivateInferenceProfileVersion(ReactivateInferenceProfileVersionRequest) returns (ReactivateInferenceProfileVersionResponse);
+  rpc RetireInferenceProfileVersion(RetireInferenceProfileVersionRequest) returns (RetireInferenceProfileVersionResponse);
+  rpc DeleteInferenceProfile(DeleteInferenceProfileRequest) returns (DeleteInferenceProfileResponse);
+  rpc ListInferenceProfileUsage(ListInferenceProfileUsageRequest) returns (ListInferenceProfileUsageResponse);
+}
+
+message InferenceProfile {
+  string inference_profile_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+  google.protobuf.Timestamp delete_time = 11;
+}
+
+message InferenceProfileVersion {
+  string inference_profile_version_id = 1;
+  string inference_profile_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  mycel.common.v1.InferenceOperation operation = 5;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 6;
+  string embedding_type_id = 7;
+  bytes embedding_type_fingerprint = 8;
+  string embedding_type_usage_claim_id = 9;
+  string model_version_id = 10;
+  mycel.common.v1.InferencePreprocessingContract preprocessing_contract = 11;
+  mycel.common.v1.InferenceOutputContract output_contract = 12;
+  mycel.common.v1.InferencePrivacyRequirement privacy_requirement = 13;
+  mycel.common.v1.InferenceRoutePolicy route_policy = 14;
+  string budget_policy_version_id = 15;
+  repeated mycel.common.v1.TypedParameterDefinition parameter_definitions = 16;
+  map<string, mycel.common.v1.ParameterValue> default_parameters = 17;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 18;
+  bytes structural_fingerprint = 19;
+  mycel.common.v1.ResourceLifecycle lifecycle = 20;
+  mycel.common.v1.ResourceReadiness readiness = 21;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 22;
+  bytes etag = 23;
+  mycel.common.v1.DomainRevision create_revision = 24;
+  google.protobuf.Timestamp create_time = 25;
+  google.protobuf.Timestamp update_time = 26;
+}
+
+message CreateInferenceProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  map<string, string> labels = 6;
+  string idempotency_key = 7;
+}
+
+message CreateInferenceProfileResponse {
+  InferenceProfile inference_profile = 1;
+}
+
+message GetInferenceProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+}
+
+message GetInferenceProfileResponse {
+  InferenceProfile inference_profile = 1;
+}
+
+message ListInferenceProfilesRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  bool include_deleted = 4;
+}
+
+message ListInferenceProfilesResponse {
+  repeated InferenceProfile inference_profiles = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+  string inference_profile_version_id = 3;
+  mycel.common.v1.InferenceOperation operation = 4;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 5;
+  string embedding_type_id = 6;
+  string model_version_id = 7;
+  mycel.common.v1.InferencePreprocessingContract preprocessing_contract = 8;
+  mycel.common.v1.InferenceOutputContract output_contract = 9;
+  mycel.common.v1.InferencePrivacyRequirement privacy_requirement = 10;
+  mycel.common.v1.InferenceRoutePolicy route_policy = 11;
+  string budget_policy_version_id = 12;
+  map<string, mycel.common.v1.ParameterValue> default_parameters = 13;
+  mycel.common.v1.EtagPrecondition profile_precondition = 14;
+  string idempotency_key = 15;
+}
+
+message CreateInferenceProfileVersionResponse {
+  InferenceProfileVersion inference_profile_version = 1;
+}
+
+message GetInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_version_id = 2;
+}
+
+message GetInferenceProfileVersionResponse {
+  InferenceProfileVersion inference_profile_version = 1;
+}
+
+message ListInferenceProfileVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 5;
+}
+
+message ListInferenceProfileVersionsResponse {
+  repeated InferenceProfileVersion inference_profile_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateInferenceProfileVersionResponse {
+  InferenceProfile inference_profile = 1;
+  InferenceProfileVersion inference_profile_version = 2;
+}
+
+message DeprecateInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_version_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message DeprecateInferenceProfileVersionResponse {
+  InferenceProfileVersion inference_profile_version = 1;
+}
+
+message ReactivateInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ReactivateInferenceProfileVersionResponse {
+  InferenceProfileVersion inference_profile_version = 1;
+}
+
+message RetireInferenceProfileVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireInferenceProfileVersionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message DeleteInferenceProfileRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteInferenceProfileResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListInferenceProfileUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_profile_id = 2;
+  string inference_profile_version_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListInferenceProfileUsageResponse {
+  repeated mycel.common.v1.UsageReference usage = 1;
+  string next_page_token = 2;
+}

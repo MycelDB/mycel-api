@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.common.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/access.proto";
+
+// DomainRevision is an ordered committed-transaction revision within one data
+// consistency domain. It is not a Raft log index and is opaque outside its
+// consistency_domain_id.
+message DomainRevision {
+  string consistency_domain_id = 1;
+  uint64 revision = 2;
+}
+
+// ReadContext selects one data snapshot. Clients must set exactly one selector;
+// authorization is always evaluated against current security state.
+message ReadContext {
+  oneof selector {
+    google.protobuf.Empty latest = 1;
+    DomainRevision exact_revision = 2;
+    DomainRevision minimum_revision = 3;
+    string read_only_transaction_id = 4;
+  }
+}
+
+// ReadSecurityEvidence binds a finalized read to the current authorization
+// context. authorization_revision is an opaque server token; clients must not
+// parse, order, synthesize, or use it as proof of continuing access.
+message ReadSecurityEvidence {
+  bytes authorization_revision = 1;
+  string principal_id = 2;
+  string auth_session_id = 3;
+  AccessScope scope = 4;
+  string security_population_id = 5;
+  google.protobuf.Timestamp evaluated_at = 6;
+}

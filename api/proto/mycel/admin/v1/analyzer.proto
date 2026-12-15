@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/operation.proto";
+import "mycel/common/v1/revision.proto";
+
+service AdminAnalyzerService {
+  rpc CreateAnalyzer(CreateAnalyzerRequest) returns (CreateAnalyzerResponse);
+  rpc GetAnalyzer(GetAnalyzerRequest) returns (GetAnalyzerResponse);
+  rpc ListAnalyzers(ListAnalyzersRequest) returns (ListAnalyzersResponse);
+  rpc CreateAnalyzerVersion(CreateAnalyzerVersionRequest) returns (CreateAnalyzerVersionResponse);
+  rpc GetAnalyzerVersion(GetAnalyzerVersionRequest) returns (GetAnalyzerVersionResponse);
+  rpc ListAnalyzerVersions(ListAnalyzerVersionsRequest) returns (ListAnalyzerVersionsResponse);
+  rpc ActivateAnalyzerVersion(ActivateAnalyzerVersionRequest) returns (ActivateAnalyzerVersionResponse);
+  rpc DeprecateAnalyzerVersion(DeprecateAnalyzerVersionRequest) returns (DeprecateAnalyzerVersionResponse);
+  rpc ReactivateAnalyzerVersion(ReactivateAnalyzerVersionRequest) returns (ReactivateAnalyzerVersionResponse);
+  rpc RetireAnalyzerVersion(RetireAnalyzerVersionRequest) returns (RetireAnalyzerVersionResponse);
+  rpc DeleteAnalyzer(DeleteAnalyzerRequest) returns (DeleteAnalyzerResponse);
+  rpc ListAnalyzerUsage(ListAnalyzerUsageRequest) returns (ListAnalyzerUsageResponse);
+}
+
+enum AnalyzerComponentKind {
+  ANALYZER_COMPONENT_KIND_UNSPECIFIED = 0;
+  ANALYZER_COMPONENT_KIND_CHARACTER_FILTER = 1;
+  ANALYZER_COMPONENT_KIND_TOKENIZER = 2;
+  ANALYZER_COMPONENT_KIND_TOKEN_FILTER = 3;
+}
+
+message AnalyzerComponent {
+  string component_id = 1;
+  AnalyzerComponentKind kind = 2;
+  string implementation = 3;
+  map<string, mycel.common.v1.ParameterValue> parameters = 4;
+  repeated mycel.common.v1.TypedParameterDefinition parameter_definitions = 5;
+}
+
+message AnalyzerPipeline {
+  repeated AnalyzerComponent character_filters = 1;
+  AnalyzerComponent tokenizer = 2;
+  repeated AnalyzerComponent token_filters = 3;
+  bool emit_positions = 4;
+  bool emit_offsets = 5;
+  string offset_unit = 6;
+}
+
+message Analyzer {
+  string analyzer_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bool built_in = 7;
+  bytes etag = 8;
+  map<string, string> labels = 9;
+  google.protobuf.Timestamp create_time = 10;
+  google.protobuf.Timestamp update_time = 11;
+  google.protobuf.Timestamp delete_time = 12;
+}
+
+message AnalyzerVersion {
+  string analyzer_version_id = 1;
+  string analyzer_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  AnalyzerPipeline index_pipeline = 5;
+  AnalyzerPipeline search_pipeline = 6;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 7;
+  bytes structural_fingerprint = 8;
+  mycel.common.v1.ResourceLifecycle lifecycle = 9;
+  mycel.common.v1.ResourceReadiness readiness = 10;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 11;
+  bytes etag = 12;
+  mycel.common.v1.DomainRevision create_revision = 13;
+  google.protobuf.Timestamp create_time = 14;
+  google.protobuf.Timestamp update_time = 15;
+}
+
+message CreateAnalyzerRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  map<string, string> labels = 6;
+  string idempotency_key = 7;
+}
+
+message CreateAnalyzerResponse {
+  Analyzer analyzer = 1;
+}
+
+message GetAnalyzerRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+}
+
+message GetAnalyzerResponse {
+  Analyzer analyzer = 1;
+}
+
+message ListAnalyzersRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  bool include_deleted = 4;
+}
+
+message ListAnalyzersResponse {
+  repeated Analyzer analyzers = 1;
+  string next_page_token = 2;
+}
+
+message CreateAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+  string analyzer_version_id = 3;
+  AnalyzerPipeline index_pipeline = 4;
+  AnalyzerPipeline search_pipeline = 5;
+  mycel.common.v1.EtagPrecondition analyzer_precondition = 6;
+  string idempotency_key = 7;
+}
+
+message CreateAnalyzerVersionResponse {
+  AnalyzerVersion analyzer_version = 1;
+}
+
+message GetAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_version_id = 2;
+}
+
+message GetAnalyzerVersionResponse {
+  AnalyzerVersion analyzer_version = 1;
+}
+
+message ListAnalyzerVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 5;
+}
+
+message ListAnalyzerVersionsResponse {
+  repeated AnalyzerVersion analyzer_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateAnalyzerVersionResponse {
+  Analyzer analyzer = 1;
+  AnalyzerVersion analyzer_version = 2;
+}
+
+message DeprecateAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_version_id = 2;
+  string reason = 3;
+  mycel.common.v1.EtagPrecondition precondition = 4;
+  string idempotency_key = 5;
+}
+
+message DeprecateAnalyzerVersionResponse {
+  AnalyzerVersion analyzer_version = 1;
+}
+
+message ReactivateAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ReactivateAnalyzerVersionResponse {
+  AnalyzerVersion analyzer_version = 1;
+}
+
+message RetireAnalyzerVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message RetireAnalyzerVersionResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message DeleteAnalyzerRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteAnalyzerResponse {
+  mycel.common.v1.LongRunningOperation operation = 1;
+}
+
+message ListAnalyzerUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string analyzer_id = 2;
+  string analyzer_version_id = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListAnalyzerUsageResponse {
+  repeated mycel.common.v1.UsageReference usage = 1;
+  string next_page_token = 2;
+}

@@ -1,0 +1,344 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.client.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/derived.proto";
+import "mycel/common/v1/revision.proto";
+
+// EmbeddingService owns authoritative embedding-set ingestion, publication,
+// export and deletion. Physical segment and slot locations are never public.
+service EmbeddingService {
+  rpc CreateEmbeddingSet(CreateEmbeddingSetRequest) returns (CreateEmbeddingSetResponse);
+  rpc PutEmbeddingBatch(PutEmbeddingBatchRequest) returns (PutEmbeddingBatchResponse);
+  rpc FinalizeEmbeddingSet(FinalizeEmbeddingSetRequest) returns (FinalizeEmbeddingSetResponse);
+  rpc PublishEmbeddingSet(PublishEmbeddingSetRequest) returns (PublishEmbeddingSetResponse);
+  rpc AbortEmbeddingSet(AbortEmbeddingSetRequest) returns (AbortEmbeddingSetResponse);
+  rpc GetEmbeddingSet(GetEmbeddingSetRequest) returns (GetEmbeddingSetResponse);
+  rpc ListEmbeddingSets(ListEmbeddingSetsRequest) returns (ListEmbeddingSetsResponse);
+  rpc ExportEmbeddingSet(ExportEmbeddingSetRequest) returns (stream ExportEmbeddingSetResponse);
+  rpc DeleteEmbeddingSet(DeleteEmbeddingSetRequest) returns (DeleteEmbeddingSetResponse);
+  rpc ReplaceEmbedding(ReplaceEmbeddingRequest) returns (ReplaceEmbeddingResponse);
+}
+
+// EmbeddingSetState is the authoritative logical lifecycle. Finalized contents
+// are immutable. DELETED represents a retained identity tombstone.
+enum EmbeddingSetState {
+  EMBEDDING_SET_STATE_UNSPECIFIED = 0;
+  EMBEDDING_SET_STATE_BUILDING = 1;
+  EMBEDDING_SET_STATE_READY = 2;
+  EMBEDDING_SET_STATE_PUBLISHED = 3;
+  EMBEDDING_SET_STATE_SUPERSEDED = 4;
+  EMBEDDING_SET_STATE_ABORTED = 5;
+  EMBEDDING_SET_STATE_DELETED = 6;
+}
+
+// EmbeddingSetOrigin identifies one set's producer class. Origins are never
+// mixed inside a set.
+enum EmbeddingSetOrigin {
+  EMBEDDING_SET_ORIGIN_UNSPECIFIED = 0;
+  EMBEDDING_SET_ORIGIN_MYCEL_MANAGED = 1;
+  EMBEDDING_SET_ORIGIN_EXTERNAL_WORKER = 2;
+  EMBEDDING_SET_ORIGIN_CALLER_UPLOAD = 3;
+}
+
+// EmbeddingOwner identifies the graph entity that owns a set.
+message EmbeddingOwner {
+  mycel.common.v1.EntityKind entity_kind = 1;
+  string entity_id = 2;
+}
+
+// EmbeddingSetPrecondition is opaque server evidence for one exact set state.
+// Clients may retain and return it but must not parse, synthesize, compare or
+// order revision_token.
+message EmbeddingSetPrecondition {
+  bytes revision_token = 1;
+}
+
+// EmbeddingSourceSegment identifies a stable logical segment represented by one
+// embedding instance. It contains no source text or physical byte location.
+message EmbeddingSourceSegment {
+  string segment_key = 1;
+  uint64 ordinal = 2;
+  repeated mycel.common.v1.DataRef sources = 3;
+  bytes source_fingerprint = 4;
+}
+
+// EmbeddingSet is authoritative metadata for one owner, definition version and
+// generation. Raw vectors are available only through ExportEmbeddingSet.
+message EmbeddingSet {
+  string embedding_set_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  EmbeddingOwner owner = 3;
+  string embedding_definition_version_id = 4;
+  string embedding_type_id = 5;
+
+  // Opaque immutable type evidence. Clients must not construct, compare or
+  // order this fingerprint.
+  bytes embedding_type_fingerprint = 6;
+
+  uint64 generation = 7;
+  EmbeddingSetState state = 8;
+  EmbeddingSetOrigin origin = 9;
+  repeated mycel.common.v1.SourceSnapshot sources = 10;
+  bytes source_fingerprint = 11;
+  optional uint64 expected_count = 12;
+  uint64 embedding_count = 13;
+  uint64 vector_bytes = 14;
+  uint64 committed_batch_count = 15;
+  string work_epoch_id = 16;
+  bytes set_digest = 17;
+  mycel.common.v1.DomainRevision revision = 18;
+
+  // Opaque evidence for mutations of this exact set state.
+  bytes revision_token = 19;
+
+  // Opaque evidence binding owner, definition, source snapshots, work epoch,
+  // current publication and generation ordering. It must not be inspected or
+  // persisted in logs or diagnostics.
+  bytes publication_token = 20;
+
+  google.protobuf.Timestamp create_time = 21;
+  google.protobuf.Timestamp update_time = 22;
+  google.protobuf.Timestamp finalize_time = 23;
+  google.protobuf.Timestamp publish_time = 24;
+  google.protobuf.Timestamp abort_time = 25;
+  google.protobuf.Timestamp delete_time = 26;
+}
+
+// EmbeddingVectorInput carries one exact dense Float32 vector. vector_float32_le
+// is dimensions IEEE-754 binary32 components in little-endian order. NaN,
+// infinity, Float32 overflow representations, dimension mismatch, invalid
+// normalization and incompatible types are rejected. Finite subnormal and
+// signed-zero bytes are preserved.
+message EmbeddingVectorInput {
+  string embedding_id = 1;
+  string instance_key = 2;
+  bytes vector_float32_le = 3;
+  EmbeddingSourceSegment source_segment = 4;
+  repeated mycel.common.v1.DataRef represented_sources = 5;
+}
+
+// EmbeddingVectorRecord is the exact exported logical record. It never contains
+// a replica-local segment, slot, path or physical offset.
+message EmbeddingVectorRecord {
+  string embedding_id = 1;
+  string instance_key = 2;
+  bytes vector_float32_le = 3;
+  EmbeddingSourceSegment source_segment = 4;
+  repeated mycel.common.v1.DataRef represented_sources = 5;
+}
+
+message EmbeddingBatchProgress {
+  string embedding_set_id = 1;
+  string batch_id = 2;
+  bytes content_digest = 3;
+  mycel.common.v1.DomainRevision committed_revision = 4;
+  uint64 batch_vector_count = 5;
+  uint64 batch_vector_bytes = 6;
+  uint64 committed_batch_count = 7;
+  uint64 committed_vector_count = 8;
+  uint64 committed_vector_bytes = 9;
+  bool already_committed = 10;
+}
+
+message EmbeddingReadEvidence {
+  mycel.common.v1.DomainRevision requested_revision = 1;
+  mycel.common.v1.DomainRevision served_revision = 2;
+  mycel.common.v1.DomainRevision visible_revision = 3;
+  mycel.common.v1.ReadSecurityEvidence security_evidence = 4;
+}
+
+message CreateEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+
+  // Optional caller-selected opaque ID. If empty, the daemon allocates one.
+  string embedding_set_id = 2;
+
+  EmbeddingOwner owner = 3;
+  string embedding_definition_version_id = 4;
+  EmbeddingSetOrigin origin = 5;
+  repeated mycel.common.v1.SourceSnapshot sources = 6;
+  repeated mycel.common.v1.SourcePrecondition source_preconditions = 7;
+  string work_epoch_id = 8;
+  optional uint64 expected_count = 9;
+
+  // Optional caller-lowered single-set byte ceiling. It cannot raise a server
+  // or authorization-scope limit.
+  optional uint64 maximum_vector_bytes = 10;
+
+  string idempotency_key = 11;
+}
+
+message CreateEmbeddingSetResponse {
+  EmbeddingSet embedding_set = 1;
+}
+
+message PutEmbeddingBatchRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  EmbeddingSetPrecondition precondition = 3;
+
+  // batch_id is stable across retries. content_digest is the caller-computed
+  // SHA-256 digest over the canonical logical records and exact vector bytes.
+  // The daemon recomputes it and rejects conflicting reuse.
+  string batch_id = 4;
+  bytes content_digest = 5;
+  repeated EmbeddingVectorInput vectors = 6;
+  string idempotency_key = 7;
+}
+
+message PutEmbeddingBatchResponse {
+  EmbeddingSet embedding_set = 1;
+  EmbeddingBatchProgress progress = 2;
+}
+
+message FinalizeEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  EmbeddingSetPrecondition precondition = 3;
+  optional uint64 expected_count = 4;
+
+  // SHA-256 over the complete canonical set. Publication never resends vectors.
+  bytes expected_set_digest = 5;
+  string idempotency_key = 6;
+}
+
+message FinalizeEmbeddingSetResponse {
+  EmbeddingSet embedding_set = 1;
+}
+
+message PublishEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  EmbeddingSetPrecondition precondition = 3;
+
+  // Returned by CreateEmbeddingSet. The daemon binds it to the captured current
+  // publication, source snapshots, work epoch and generation ordering.
+  bytes publication_token = 4;
+
+  // When publishing discovered derived work, this is the opaque token returned
+  // by GetDerivedSourceSnapshot. It contains no source value.
+  bytes source_snapshot_token = 5;
+  string idempotency_key = 6;
+}
+
+message PublishEmbeddingSetResponse {
+  EmbeddingSet embedding_set = 1;
+  string superseded_embedding_set_id = 2;
+  mycel.common.v1.DomainRevision committed_revision = 3;
+}
+
+message AbortEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  EmbeddingSetPrecondition precondition = 3;
+  string reason = 4;
+  string idempotency_key = 5;
+}
+
+message AbortEmbeddingSetResponse {
+  EmbeddingSet embedding_set = 1;
+  mycel.common.v1.DomainRevision committed_revision = 2;
+}
+
+message GetEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  mycel.common.v1.ReadContext read_context = 3;
+}
+
+message GetEmbeddingSetResponse {
+  EmbeddingSet embedding_set = 1;
+  EmbeddingReadEvidence read_evidence = 2;
+}
+
+message ListEmbeddingSetsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  EmbeddingOwner owner = 2;
+  string embedding_definition_version_id = 3;
+  repeated EmbeddingSetState state = 4;
+  bool include_deleted = 5;
+  mycel.common.v1.ReadContext read_context = 6;
+  int32 page_size = 7;
+  string page_token = 8;
+}
+
+message ListEmbeddingSetsResponse {
+  repeated EmbeddingSet embedding_sets = 1;
+  string next_page_token = 2;
+  EmbeddingReadEvidence read_evidence = 3;
+}
+
+message ExportEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  mycel.common.v1.ReadContext read_context = 3;
+
+  // Optional stable logical resume point. The named instance is excluded.
+  string start_after_instance_key = 4;
+
+  // Optional caller-lowered chunk count. It cannot raise the server limit.
+  uint32 maximum_vectors_per_chunk = 5;
+}
+
+message ExportEmbeddingSetHeader {
+  EmbeddingSet embedding_set = 1;
+  EmbeddingReadEvidence read_evidence = 2;
+}
+
+message ExportEmbeddingSetChunk {
+  uint64 sequence = 1;
+  repeated EmbeddingVectorRecord vectors = 2;
+
+  // SHA-256 over the canonical records in this chunk.
+  bytes content_digest = 3;
+  string last_instance_key = 4;
+  bool final_chunk = 5;
+}
+
+message ExportEmbeddingSetResponse {
+  oneof part {
+    ExportEmbeddingSetHeader header = 1;
+    ExportEmbeddingSetChunk chunk = 2;
+  }
+}
+
+message DeleteEmbeddingSetRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string embedding_set_id = 2;
+  EmbeddingSetPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message DeleteEmbeddingSetResponse {
+  string embedding_set_id = 1;
+  mycel.common.v1.DomainRevision committed_revision = 2;
+  google.protobuf.Timestamp delete_time = 3;
+}
+
+// ReplaceEmbedding atomically creates, finalizes and publishes one single-vector
+// set. A failure leaves the previous publication unchanged.
+message ReplaceEmbeddingRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  EmbeddingOwner owner = 2;
+  string embedding_definition_version_id = 3;
+  EmbeddingSetOrigin origin = 4;
+  repeated mycel.common.v1.SourceSnapshot sources = 5;
+  repeated mycel.common.v1.SourcePrecondition source_preconditions = 6;
+  string work_epoch_id = 7;
+  EmbeddingVectorInput vector = 8;
+
+  // Optional source evidence returned by GetDerivedSourceSnapshot.
+  bytes source_snapshot_token = 9;
+  string idempotency_key = 10;
+}
+
+message ReplaceEmbeddingResponse {
+  EmbeddingSet embedding_set = 1;
+  string superseded_embedding_set_id = 2;
+  mycel.common.v1.DomainRevision committed_revision = 3;
+}

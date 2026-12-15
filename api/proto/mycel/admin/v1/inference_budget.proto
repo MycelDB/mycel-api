@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package mycel.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+import "mycel/common/v1/catalog.proto";
+import "mycel/common/v1/inference.proto";
+import "mycel/common/v1/inference_control.proto";
+import "mycel/common/v1/revision.proto";
+
+service AdminInferenceBudgetService {
+  rpc CreateInferenceBudgetPolicy(CreateInferenceBudgetPolicyRequest) returns (CreateInferenceBudgetPolicyResponse);
+  rpc GetInferenceBudgetPolicy(GetInferenceBudgetPolicyRequest) returns (GetInferenceBudgetPolicyResponse);
+  rpc ListInferenceBudgetPolicies(ListInferenceBudgetPoliciesRequest) returns (ListInferenceBudgetPoliciesResponse);
+  rpc CreateInferenceBudgetPolicyVersion(CreateInferenceBudgetPolicyVersionRequest) returns (CreateInferenceBudgetPolicyVersionResponse);
+  rpc GetInferenceBudgetPolicyVersion(GetInferenceBudgetPolicyVersionRequest) returns (GetInferenceBudgetPolicyVersionResponse);
+  rpc ListInferenceBudgetPolicyVersions(ListInferenceBudgetPolicyVersionsRequest) returns (ListInferenceBudgetPolicyVersionsResponse);
+  rpc ActivateInferenceBudgetPolicyVersion(ActivateInferenceBudgetPolicyVersionRequest) returns (ActivateInferenceBudgetPolicyVersionResponse);
+  rpc GetInferenceBudgetUsage(GetInferenceBudgetUsageRequest) returns (GetInferenceBudgetUsageResponse);
+}
+
+message InferenceBudgetPolicy {
+  string inference_budget_policy_id = 1;
+  mycel.common.v1.ResourceScope scope = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  string active_version_id = 6;
+  bytes etag = 7;
+  map<string, string> labels = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+}
+
+message InferenceBudgetPolicyVersion {
+  string inference_budget_policy_version_id = 1;
+  string inference_budget_policy_id = 2;
+  uint64 version = 3;
+  mycel.common.v1.ResourceScope scope = 4;
+  repeated mycel.common.v1.InferenceOperation operations = 5;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 6;
+  mycel.common.v1.InferenceBudgetLimits limits = 7;
+  repeated mycel.common.v1.ResolvedDependency resolved_dependencies = 8;
+  bytes structural_fingerprint = 9;
+  mycel.common.v1.ResourceLifecycle lifecycle = 10;
+  mycel.common.v1.ResourceReadiness readiness = 11;
+  repeated mycel.common.v1.ValidationDiagnostic diagnostics = 12;
+  bytes etag = 13;
+  mycel.common.v1.DomainRevision create_revision = 14;
+  google.protobuf.Timestamp create_time = 15;
+  google.protobuf.Timestamp update_time = 16;
+}
+
+message InferenceBudgetUsageStatus {
+  string inference_budget_policy_version_id = 1;
+  mycel.common.v1.InferenceWorkloadScope scope = 2;
+  mycel.common.v1.InferenceBudgetLimits effective_limits = 3;
+  mycel.common.v1.InferenceBudgetUsage usage = 4;
+  google.protobuf.Timestamp window_start_time = 5;
+  google.protobuf.Timestamp window_end_time = 6;
+  mycel.common.v1.DomainRevision observed_revision = 7;
+}
+
+message CreateInferenceBudgetPolicyRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_id = 2;
+  string key = 3;
+  string display_name = 4;
+  string description = 5;
+  map<string, string> labels = 6;
+  string idempotency_key = 7;
+}
+
+message CreateInferenceBudgetPolicyResponse {
+  InferenceBudgetPolicy inference_budget_policy = 1;
+}
+
+message GetInferenceBudgetPolicyRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_id = 2;
+}
+
+message GetInferenceBudgetPolicyResponse {
+  InferenceBudgetPolicy inference_budget_policy = 1;
+}
+
+message ListInferenceBudgetPoliciesRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListInferenceBudgetPoliciesResponse {
+  repeated InferenceBudgetPolicy inference_budget_policies = 1;
+  string next_page_token = 2;
+}
+
+message CreateInferenceBudgetPolicyVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_id = 2;
+  string inference_budget_policy_version_id = 3;
+  repeated mycel.common.v1.InferenceOperation operations = 4;
+  repeated mycel.common.v1.InferenceWorkloadMode usage_modes = 5;
+  mycel.common.v1.InferenceBudgetLimits limits = 6;
+  mycel.common.v1.EtagPrecondition policy_precondition = 7;
+  string idempotency_key = 8;
+}
+
+message CreateInferenceBudgetPolicyVersionResponse {
+  InferenceBudgetPolicyVersion inference_budget_policy_version = 1;
+}
+
+message GetInferenceBudgetPolicyVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_version_id = 2;
+}
+
+message GetInferenceBudgetPolicyVersionResponse {
+  InferenceBudgetPolicyVersion inference_budget_policy_version = 1;
+}
+
+message ListInferenceBudgetPolicyVersionsRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_id = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+  repeated mycel.common.v1.ResourceLifecycle lifecycle = 5;
+}
+
+message ListInferenceBudgetPolicyVersionsResponse {
+  repeated InferenceBudgetPolicyVersion inference_budget_policy_versions = 1;
+  string next_page_token = 2;
+}
+
+message ActivateInferenceBudgetPolicyVersionRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_version_id = 2;
+  mycel.common.v1.EtagPrecondition precondition = 3;
+  string idempotency_key = 4;
+}
+
+message ActivateInferenceBudgetPolicyVersionResponse {
+  InferenceBudgetPolicy inference_budget_policy = 1;
+  InferenceBudgetPolicyVersion inference_budget_policy_version = 2;
+}
+
+message GetInferenceBudgetUsageRequest {
+  mycel.common.v1.ResourceScope scope = 1;
+  string inference_budget_policy_version_id = 2;
+  mycel.common.v1.InferenceWorkloadScope workload_scope = 3;
+}
+
+message GetInferenceBudgetUsageResponse {
+  InferenceBudgetUsageStatus usage = 1;
+}
