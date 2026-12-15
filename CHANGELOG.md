@@ -6,6 +6,33 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [v0.27.0] - 2026-12-15
+
+### Added
+
+- Added common revision, read-context, operation, structured-error, catalog, derived-data, lexical, retrieval, and inference-control contracts used by the coordinated semantic retrieval and storage refactoring.
+- Added managed catalog and lifecycle APIs for analyzers, embedding types and definitions, embedding sets, inference catalogs, profiles, credentials, authorizations, budgets, attempts, indexes, and Search Profiles.
+- Added `RetrievalService` contracts for exact lexical, vector, composed, and Search Profile retrieval, explain evidence, graph expansion, typed policies, and opaque continuation tokens.
+- Added typed QueryService retrieval clauses, bounded predicate negation, revision evidence, and transaction read-context contracts.
+- Added `AdminRetrievalMaintenanceService` and `AdminRetrievalStorageService` for maintenance status and operations, read-only classified storage inspection, digest-bound planning, validated apply, and opaque confirmation evidence.
+- Added retrieval-storage access capabilities and frozen semantic-refactoring operation, capability, error-reason, descriptor-shape, client-operability, and SDK interoperability contracts.
+
+### Changed
+
+- Consolidated lexical, semantic, and hybrid retrieval around the shared retrieval model and Search Profiles.
+- Replaced legacy intelligence-access and semantic configuration surfaces with explicit managed inference, catalog, authorization, budget, embedding, index, and Search Profile resources.
+
+### Removed
+
+- Removed the pre-production `SearchService`, `SemanticService`, `AdminSemanticService`, `AdminSemanticMaintenanceService`, `AdminSemanticMigrationService`, `AdminLexicalMaintenanceService`, and legacy intelligence-access services and messages.
+- Removed legacy domain semantic-mode fields. Removed field numbers are reserved, and deleted top-level declarations are permanently recorded in `api/proto/REMOVED_SYMBOLS.md`.
+
+### Compatibility
+
+- This is an intentional pre-`v1.0.0` source-breaking API release. Consumers must regenerate bindings from this exact API release and migrate from removed search/semantic/intelligence-access surfaces to `RetrievalService` and the replacement admin services.
+- Use coordinated v0.27 daemon and SDK releases for the replacement contracts. An API tag alone does not make the new RPCs available on an older daemon.
+- ANN configuration contracts do not authorize or imply production advancement of HNSW, Vamana, IVF-Flat, or IVF-PQ implementations.
+
 ## [v0.26.1] - 2026-12-02
 
 ### Added
